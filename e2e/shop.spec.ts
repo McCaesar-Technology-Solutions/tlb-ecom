@@ -306,7 +306,16 @@ test.describe("mobile catalogue", () => {
     await expect(page.getByRole("heading", { name: "All products" })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(8);
-    const category = await page.getByRole("button", { name: "All categories" }).boundingBox();
+    const filters = page.getByRole("button", { name: /^Filters/ });
+    await expect(filters).toBeVisible();
+    const filterBox = await filters.boundingBox();
+    expect(filterBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    const firstProduct = page.getByRole("article").first();
+    await expect(firstProduct).toBeVisible({ timeout: 15_000 });
+    const productBox = await firstProduct.boundingBox();
+    expect(productBox?.y ?? 9999).toBeLessThan(844);
+    await filters.click();
+    const category = await page.getByRole("button", { name: "All categories", exact: true }).boundingBox();
     expect(category?.height ?? 0).toBeGreaterThanOrEqual(40);
   });
 
@@ -320,7 +329,14 @@ test.describe("mobile catalogue", () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(1);
-    const category = await page.getByRole("button", { name: "All categories" }).boundingBox();
+    const filters = page.getByRole("button", { name: /^Filters/ });
+    await expect(filters).toBeVisible();
+    const firstProduct = page.getByRole("article").first();
+    await expect(firstProduct).toBeVisible({ timeout: 15_000 });
+    const productBox = await firstProduct.boundingBox();
+    expect(productBox?.y ?? 9999).toBeLessThan(1024);
+    await filters.click();
+    const category = await page.getByRole("button", { name: "All categories", exact: true }).boundingBox();
     expect(category?.height ?? 0).toBeGreaterThanOrEqual(40);
   });
 
