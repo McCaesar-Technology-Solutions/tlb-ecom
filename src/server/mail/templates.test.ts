@@ -6,10 +6,12 @@ import { escapeHtml } from "./html.ts";
 
 const payloads: Record<(typeof TRANSACTIONAL_TEMPLATE_IDS)[number], Record<string, unknown>> = {
   "order-created": { reference: "TLB-1001", notice: "order_received" },
+  "order-confirmed": { reference: "TLB-1001", notice: "order_confirmed" },
   "quote-created": { reference: "QT-1001", notice: "quote_submitted" },
   "quote-quoted": { reference: "QT-1001", notice: "quote_ready" },
   "quote-declined": { reference: "QT-1001", notice: "quote_declined" },
   "order-shipped": { reference: "TLB-1001", notice: "order_shipped" },
+  "order-delivered": { reference: "TLB-1001", notice: "order_delivered" },
   "order-cancelled": { reference: "TLB-1001", notice: "order_cancelled" },
   "order-payment-failed": { reference: "TLB-1001", notice: "payment_failed" },
   "profile-approved": { notice: "account_approved", fullName: "Ama Mensah" },

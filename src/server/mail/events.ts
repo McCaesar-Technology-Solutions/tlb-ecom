@@ -14,6 +14,8 @@
 
 export const TRANSACTIONAL_EVENT_TYPES = [
   "order.created",
+  "order.confirmed",
+  "order.delivered",
   "quote.created",
   "quote.quoted",
   "quote.declined",
@@ -34,6 +36,10 @@ export function transactionalEventKey(
   switch (eventType) {
     case "order.created":
       return `order.created:${entityId}`;
+    case "order.confirmed":
+      return `order.confirmed:${entityId}`;
+    case "order.delivered":
+      return `order.delivered:${entityId}`;
     case "quote.created":
       return `quote.created:${entityId}`;
     case "quote.quoted":

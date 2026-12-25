@@ -10,6 +10,10 @@ const sql = readFileSync(
   resolve(here, "../../../supabase/migrations/20260914010000_tlb_order_cancel_restock.sql"),
   "utf8",
 );
+const cp73Sql = readFileSync(
+  resolve(here, "../../../supabase/migrations/20261225160000_tlb_cp73_order_fulfillment.sql"),
+  "utf8",
+);
 const adminOps = readFileSync(resolve(here, "../../lib/admin-ops.ts"), "utf8");
 const catalogOps = readFileSync(resolve(here, "../../lib/catalog-ops.ts"), "utf8");
 const adminRoute = readFileSync(resolve(here, "../../components/admin/OrderWorkspace.tsx"), "utf8");
@@ -49,6 +53,16 @@ describe("cancel/restock SQL contract", () => {
     assert.match(sql, /stock_movements_order_cancel_return_idx/);
     assert.equal(sql.includes("GRANT EXECUTE") && sql.includes("TO authenticated"), false);
     assert.match(sql, /FOR UPDATE/);
+  });
+
+  test("CP73 cancel restocks only when a sale movement exists and stays service_role only", () => {
+    assert.match(cp73Sql, /CREATE OR REPLACE FUNCTION public\.cancel_order_and_restore_stock/);
+    assert.match(cp73Sql, /sm.reason = 'sale'/);
+    assert.match(cp73Sql, /Cancellation reason is required/);
+    assert.match(cp73Sql, /GRANT EXECUTE ON FUNCTION public\.cancel_order_and_restore_stock\(uuid, text\)/);
+    assert.match(cp73Sql, /TO service_role/);
+    assert.doesNotMatch(cp73Sql, /GRANT EXECUTE ON FUNCTION public\.cancel_order_and_restore_stock\(uuid, text\)\s+TO authenticated/);
+    assert.doesNotMatch(cp73Sql, /GRANT ALL ON TABLE public\.orders TO authenticated/);
   });
 });
 

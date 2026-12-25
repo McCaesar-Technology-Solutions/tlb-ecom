@@ -7,6 +7,8 @@ import {
   isStatusTransition,
   notifyAfterCommerceCommit,
   ORDER_CANCELLED_TEMPLATE_ID,
+  ORDER_CONFIRMED_TEMPLATE_ID,
+  ORDER_DELIVERED_TEMPLATE_ID,
   ORDER_PAYMENT_FAILED_TEMPLATE_ID,
   ORDER_SHIPPED_TEMPLATE_ID,
   QUOTE_DECLINED_TEMPLATE_ID,
@@ -120,6 +122,35 @@ describe("quote lifecycle transitions", () => {
 });
 
 describe("order lifecycle transitions", () => {
+  test("pending → paid enqueues exactly one order.confirmed:{id}", async () => {
+    const first = await enqueueOrderLifecycleFromTransition({
+      ...orderBase,
+      previousStatus: "pending",
+      nextStatus: "paid",
+    });
+    assert.equal(first.ok, true);
+    if (!first.ok) return;
+    assert.equal(first.row.eventKey, `order.confirmed:${orderBase.id}`);
+    assert.equal(first.row.templateId, ORDER_CONFIRMED_TEMPLATE_ID);
+    assert.equal(first.row.payload["notice"], "order_confirmed");
+    assert.equal("invoice" in first.row.payload, false);
+    assert.equal("price" in first.row.payload, false);
+  });
+
+  test("shipped → completed enqueues exactly one order.delivered:{id}", async () => {
+    const first = await enqueueOrderLifecycleFromTransition({
+      ...orderBase,
+      id: "abababab-abab-4aba-8aba-abababababab",
+      previousStatus: "shipped",
+      nextStatus: "completed",
+    });
+    assert.equal(first.ok, true);
+    if (!first.ok) return;
+    assert.equal(first.row.eventKey, "order.delivered:abababab-abab-4aba-8aba-abababababab");
+    assert.equal(first.row.templateId, ORDER_DELIVERED_TEMPLATE_ID);
+    assert.equal(first.row.payload["notice"], "order_delivered");
+  });
+
   test("processing → shipped enqueues exactly one order.shipped:{id}", async () => {
     const first = await enqueueOrderLifecycleFromTransition({
       ...orderBase,

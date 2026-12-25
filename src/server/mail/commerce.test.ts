@@ -186,6 +186,8 @@ describe("client / security contract", () => {
     assert.match(adminOps, /enqueueOrderLifecycleFromTransition/);
     assert.match(adminOps, /export const cancelOrder/);
     assert.match(adminOps, /cancel_order_and_restore_stock/);
+    assert.match(adminOps, /staff_transition_order_status/);
+    assert.match(adminOps, /p_reason: data.reason/);
     assert.match(adminOps, /enqueueQuoteLifecycleFromTransition/);
     assert.match(adminOps, /notifyAfterCommerceCommit/);
     assert.match(adminOps, /previousStatus: existing\.status/);

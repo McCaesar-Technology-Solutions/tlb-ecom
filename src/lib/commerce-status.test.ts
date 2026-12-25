@@ -9,8 +9,10 @@ import {
   isQuoteCustomerAcceptable,
   isSameStatus,
   isTerminalOrderStatus,
+  formatStatusLabel,
   isTerminalQuoteStatus,
   isValidOrderTransition,
+  staffOrderStatusLabel,
   isValidQuoteTransition,
   type OrderStatus,
   type QuoteStatus,
@@ -133,5 +135,20 @@ describe("quote status machine", () => {
     assert.equal(isQuoteCustomerAcceptable("accepted"), false);
     assert.equal(isQuoteCustomerAcceptable("submitted"), false);
     assert.doesNotThrow(() => assertValidQuoteTransition("quoted", "accepted"));
+  });
+});
+
+describe("status labels", () => {
+  test("formats display text without changing enum values", () => {
+    assert.equal(formatStatusLabel("pending"), "Pending");
+    assert.equal(formatStatusLabel("submitted"), "Submitted");
+    assert.equal(formatStatusLabel("payment_failed"), "Payment Failed");
+    assert.equal(staffOrderStatusLabel("paid"), "Confirmed");
+    assert.equal(staffOrderStatusLabel("shipped"), "Dispatched");
+    assert.equal(staffOrderStatusLabel("completed"), "Delivered");
+    for (const status of [...orderStatuses, ...quoteStatuses]) {
+      assert.equal(isSameStatus(status, status), true);
+      assert.notEqual(status, formatStatusLabel(status));
+    }
   });
 });

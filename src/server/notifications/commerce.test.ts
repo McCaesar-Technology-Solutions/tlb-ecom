@@ -78,6 +78,34 @@ describe("event-key idempotency", () => {
     assert.equal(listForUserInMemory(userA).length, 1);
   });
 
+  test("pending → paid creates one confirmed notification and replay does not duplicate", async () => {
+    const input = {
+      id: orderId,
+      userId: userA,
+      reference: "TLB-1",
+      previousStatus: "pending",
+      nextStatus: "paid",
+    };
+    const first = await createOrderLifecycleNotification(input);
+    const second = await createOrderLifecycleNotification(input);
+    assert.equal(first.ok && first.created, true);
+    assert.equal(second.ok && second.created, false);
+    assert.equal(listForUserInMemory(userA).length, 1);
+    assert.equal(listForUserInMemory(userA)[0]?.eventType, "order.confirmed");
+  });
+
+  test("shipped → completed creates one delivered notification", async () => {
+    const result = await createOrderLifecycleNotification({
+      id: orderId,
+      userId: userA,
+      reference: "TLB-1",
+      previousStatus: "shipped",
+      nextStatus: "completed",
+    });
+    assert.equal(result.ok && result.created, true);
+    assert.equal(listForUserInMemory(userA)[0]?.eventType, "order.delivered");
+  });
+
   test("shipped → shipped does not create a notification", async () => {
     const result = await createOrderLifecycleNotification({
       id: orderId,

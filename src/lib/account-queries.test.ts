@@ -14,22 +14,30 @@ describe("customer account commerce query scoping", () => {
     assert.match(accountQueries, /export async function fetchOwnedOrderByReference\(/);
     const orderOwned = accountQueries.slice(
       accountQueries.indexOf("export async function fetchOwnedOrderByReference"),
-      accountQueries.indexOf("export async function fetchAccountQuotes"),
+      accountQueries.indexOf("const readAccountQuotes"),
     );
     assert.match(orderOwned, /\.eq\("reference", reference\)/);
     assert.match(orderOwned, /\.eq\("user_id", userId\)/);
+    assert.match(accountQueries, /order_fulfillment_events/);
+    assert.match(accountQueries, /shipping_region/);
+    assert.doesNotMatch(orderOwned, /supabaseAdmin/);
   });
 
-  test("quote list and owned-by-reference fetches constrain user_id", () => {
-    assert.match(accountQueries, /export async function fetchAccountQuotes\(userId: string\)/);
-    const quoteList = accountQueries.slice(
-      accountQueries.indexOf("export async function fetchAccountQuotes"),
-      accountQueries.indexOf("export async function fetchOwnedQuoteByReference"),
+  test("quote list and reference handlers use trusted identity and masked response projection", () => {
+    const quoteHandlers = accountQueries.slice(
+      accountQueries.indexOf("const readAccountQuotes"),
+      accountQueries.indexOf("export function useAccountProfile"),
     );
-    assert.match(quoteList, /\.eq\("user_id", userId\)/);
-    const quoteOwned = accountQueries.slice(accountQueries.indexOf("export async function fetchOwnedQuoteByReference"));
-    assert.match(quoteOwned, /\.eq\("reference", reference\)/);
-    assert.match(quoteOwned, /\.eq\("user_id", userId\)/);
+    assert.equal((quoteHandlers.match(/middleware\(\[requireSupabaseAuth\]\)/g) ?? []).length, 2);
+    assert.equal((quoteHandlers.match(/data\.expectedUserId !== context\.userId/g) ?? []).length, 2);
+    assert.ok((quoteHandlers.match(/\.eq\("user_id", context\.userId\)/g) ?? []).length >= 2);
+    assert.match(quoteHandlers, /\.eq\("reference", data\.reference\)/);
+    assert.match(quoteHandlers, /projectCustomerQuote\(/);
+    assert.match(quoteHandlers, /supabaseAdmin/);
+    assert.doesNotMatch(quoteHandlers, /supabase\.from|select\("\*"\)/);
+    assert.match(accountQueries, /export async function fetchAccountQuotes\(userId: string\)/);
+    assert.match(accountQueries, /readAccountQuotes\(\{ data: \{ expectedUserId: userId \} \}\)/);
+    assert.match(accountQueries, /readOwnedQuote\(\{ data: \{ reference, expectedUserId: userId \} \}\)/);
   });
 
   test("confirmation CTAs use account history search", () => {
@@ -41,9 +49,15 @@ describe("customer account commerce query scoping", () => {
     assert.match(quote, /fetchOwnedQuoteByReference\(ref!, user!\.id\)/);
   });
 
-  test("customer fetchers do not use the service role", () => {
+  test("privileged quote reads only import the server client dynamically in handlers", () => {
     assert.equal(accountQueries.includes("SUPABASE_SERVICE_ROLE_KEY"), false);
-    assert.equal(accountQueries.includes("supabaseAdmin"), false);
-    assert.equal(accountQueries.includes("client.server"), false);
+    assert.equal((accountQueries.match(/await import\("@\/integrations\/supabase\/client\.server"\)/g) ?? []).length, 2);
+    assert.doesNotMatch(accountQueries, /import \{ supabaseAdmin \} from/);
+    const orderReads = accountQueries.slice(
+      accountQueries.indexOf("export async function fetchAccountOrders"),
+      accountQueries.indexOf("const readAccountQuotes"),
+    );
+    assert.equal(orderReads.includes("supabaseAdmin"), false);
+    assert.equal(orderReads.includes("client.server"), false);
   });
 });

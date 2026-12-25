@@ -5,10 +5,12 @@ import { subjectForTransactionalEmail } from "./policy.ts";
 
 export const TRANSACTIONAL_TEMPLATE_IDS = [
   "order-created",
+  "order-confirmed",
   "quote-created",
   "quote-quoted",
   "quote-declined",
   "order-shipped",
+  "order-delivered",
   "order-cancelled",
   "order-payment-failed",
   "profile-approved",
@@ -149,10 +151,23 @@ function contentForTemplate(
       if (ref) push(ref.html, ref.text);
       push("If you still need supplies, reply to this email or submit a new request.", "If you still need supplies, reply to this email or submit a new request.");
       break;
+    case "order-confirmed":
+      push(
+        "Your order has been confirmed. This is a fulfillment notice, not an invoice or a payment receipt.",
+        "Your order has been confirmed. This is a fulfillment notice, not an invoice or a payment receipt.",
+      );
+      if (ref) push(ref.html, ref.text);
+      push("You can track delivery progress in your account.", "You can track delivery progress in your account.");
+      break;
     case "order-shipped":
       push("Your order has been marked as dispatched.", "Your order has been marked as dispatched.");
       if (ref) push(ref.html, ref.text);
       push("If you have questions about delivery, reply to this message or contact TLB Enterprise.", "If you have questions about delivery, reply to this message or contact TLB Enterprise.");
+      break;
+    case "order-delivered":
+      push("Your order has been marked as delivered.", "Your order has been marked as delivered.");
+      if (ref) push(ref.html, ref.text);
+      push("If anything is missing or damaged, contact TLB Enterprise and quote the reference above.", "If anything is missing or damaged, contact TLB Enterprise and quote the reference above.");
       break;
     case "order-cancelled":
       push("Your order was cancelled.", "Your order was cancelled.");

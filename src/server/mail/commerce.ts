@@ -3,7 +3,9 @@ import { enqueueTransactionalEmail } from "./outbox.ts";
 import type { EnqueueTransactionalEmailInput, TransactionalOutboxRow } from "./types.ts";
 
 export const ORDER_CREATED_TEMPLATE_ID = "order-created";
+export const ORDER_CONFIRMED_TEMPLATE_ID = "order-confirmed";
 export const ORDER_SHIPPED_TEMPLATE_ID = "order-shipped";
+export const ORDER_DELIVERED_TEMPLATE_ID = "order-delivered";
 export const ORDER_CANCELLED_TEMPLATE_ID = "order-cancelled";
 export const ORDER_PAYMENT_FAILED_TEMPLATE_ID = "order-payment-failed";
 export const QUOTE_CREATED_TEMPLATE_ID = "quote-created";
@@ -138,6 +140,16 @@ function orderLifecycleEnqueueInput(
     recipientEmail,
   };
 
+  if (order.nextStatus === "paid") {
+    if (!recipientEmail) throw new Error("order.confirmed enqueue skipped: missing authoritative shipping_email");
+    return {
+      ...base,
+      eventKey: transactionalEventKey("order.confirmed", order.id),
+      eventType: "order.confirmed",
+      templateId: ORDER_CONFIRMED_TEMPLATE_ID,
+      payload: { reference: order.reference, notice: "order_confirmed" },
+    };
+  }
   if (order.nextStatus === "shipped") {
     if (!recipientEmail) throw new Error("order.shipped enqueue skipped: missing authoritative shipping_email");
     return {
@@ -146,6 +158,16 @@ function orderLifecycleEnqueueInput(
       eventType: "order.shipped",
       templateId: ORDER_SHIPPED_TEMPLATE_ID,
       payload: { reference: order.reference, notice: "order_shipped" },
+    };
+  }
+  if (order.nextStatus === "completed") {
+    if (!recipientEmail) throw new Error("order.delivered enqueue skipped: missing authoritative shipping_email");
+    return {
+      ...base,
+      eventKey: transactionalEventKey("order.delivered", order.id),
+      eventType: "order.delivered",
+      templateId: ORDER_DELIVERED_TEMPLATE_ID,
+      payload: { reference: order.reference, notice: "order_delivered" },
     };
   }
   if (order.nextStatus === "cancelled") {

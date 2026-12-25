@@ -1,5 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabase } from "@/integrations/supabase/client";
+import { loadStaffAccess } from "@/lib/staff";
 import type { Tables } from "@/integrations/supabase/types";
 
 export type AdminOrderItem = Pick<
@@ -7,8 +11,19 @@ export type AdminOrderItem = Pick<
   "id" | "product_id" | "product_name" | "unit_price" | "quantity" | "line_total"
 >;
 
+export type AdminOrderEvent = {
+  id: string;
+  event_kind: string;
+  from_status: Tables<"orders">["status"] | null;
+  to_status: Tables<"orders">["status"] | null;
+  actor_kind: string;
+  note: string | null;
+  created_at: string;
+};
+
 export type AdminOrder = Tables<"orders"> & {
   order_items: AdminOrderItem[];
+  fulfillment_events: AdminOrderEvent[];
 };
 
 export type AdminQuoteItem = Pick<
@@ -57,48 +72,90 @@ export async function fetchAdminOrders(): Promise<AdminOrder[]> {
     itemsByOrder.set(item.order_id, list);
   }
 
+  const { data: events, error: eventError } = await supabase
+    .from("order_fulfillment_events")
+    .select("id, order_id, event_kind, from_status, to_status, actor_kind, note, created_at")
+    .in(
+      "order_id",
+      orders.map((order) => order.id),
+    )
+    .order("created_at", { ascending: true });
+  const eventErr = loadError("Could not load orders", eventError);
+  if (eventErr) throw eventErr;
+
+  const eventsByOrder = new Map<string, AdminOrderEvent[]>();
+  for (const event of events ?? []) {
+    const list = eventsByOrder.get(event.order_id) ?? [];
+    list.push({
+      id: event.id,
+      event_kind: event.event_kind,
+      from_status: event.from_status,
+      to_status: event.to_status,
+      actor_kind: event.actor_kind,
+      note: event.note,
+      created_at: event.created_at,
+    });
+    eventsByOrder.set(event.order_id, list);
+  }
+
   return orders.map((order) => ({
     ...order,
     order_items: itemsByOrder.get(order.id) ?? [],
+    fulfillment_events: eventsByOrder.get(order.id) ?? [],
   }));
 }
 
-export async function fetchAdminQuotes(): Promise<AdminQuote[]> {
-  const { data: quotes, error } = await supabase
-    .from("quotes")
-    .select("*")
-    .order("created_at", { ascending: false });
-  const err = loadError("Could not load quotes", error);
-  if (err) throw err;
-  if (!quotes?.length) return [];
+const STAFF_QUOTE_COLUMNS =
+  "id, user_id, reference, created_at, updated_at, status, notes, contact_name, contact_email, contact_phone, institution, pricing_released" as const;
 
-  const { data: items, error: itemError } = await supabase
-    .from("quote_items")
-    .select("id, quote_id, product_id, product_name, quantity, quoted_price")
-    .in(
-      "quote_id",
-      quotes.map((quote) => quote.id),
-    );
-  const itemErr = loadError("Could not load quotes", itemError);
-  if (itemErr) throw itemErr;
+const STAFF_QUOTE_ITEM_COLUMNS = "id, quote_id, product_id, product_name, quantity, quoted_price" as const;
 
-  const itemsByQuote = new Map<string, AdminQuoteItem[]>();
-  for (const item of items ?? []) {
-    const list = itemsByQuote.get(item.quote_id) ?? [];
-    list.push({
-      id: item.id,
-      product_id: item.product_id,
-      product_name: item.product_name,
-      quantity: item.quantity,
-      quoted_price: item.quoted_price,
-    });
-    itemsByQuote.set(item.quote_id, list);
-  }
+// Browser JWTs no longer have SELECT on quotation tables. Staff reads go
+// through this authenticated endpoint after a server-side role check.
+const readStaffQuotes = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: unknown) => z.object({ expectedUserId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }): Promise<AdminQuote[]> => {
+    if (data.expectedUserId !== context.userId) throw new Error("Unauthorized");
+    await loadStaffAccess(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: quotes, error } = await supabaseAdmin
+      .from("quotes")
+      .select(STAFF_QUOTE_COLUMNS)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error("Could not load quotes");
+    if (!quotes?.length) return [];
 
-  return quotes.map((quote) => ({
-    ...quote,
-    quote_items: itemsByQuote.get(quote.id) ?? [],
-  }));
+    const { data: items, error: itemError } = await supabaseAdmin
+      .from("quote_items")
+      .select(STAFF_QUOTE_ITEM_COLUMNS)
+      .in(
+        "quote_id",
+        quotes.map((quote) => quote.id),
+      );
+    if (itemError) throw new Error("Could not load quotes");
+
+    const itemsByQuote = new Map<string, AdminQuoteItem[]>();
+    for (const item of items ?? []) {
+      const list = itemsByQuote.get(item.quote_id) ?? [];
+      list.push({
+        id: item.id,
+        product_id: item.product_id,
+        product_name: item.product_name,
+        quantity: item.quantity,
+        quoted_price: item.quoted_price,
+      });
+      itemsByQuote.set(item.quote_id, list);
+    }
+
+    return quotes.map((quote) => ({
+      ...quote,
+      quote_items: itemsByQuote.get(quote.id) ?? [],
+    }));
+  });
+
+export async function fetchAdminQuotes(userId: string): Promise<AdminQuote[]> {
+  return readStaffQuotes({ data: { expectedUserId: userId } });
 }
 
 export function useAdminOrders(userId: string | undefined) {
@@ -113,7 +170,7 @@ export function useAdminQuotes(userId: string | undefined) {
   return useQuery({
     queryKey: ["admin-quotes", userId],
     enabled: Boolean(userId),
-    queryFn: fetchAdminQuotes,
+    queryFn: () => fetchAdminQuotes(userId!),
   });
 }
 

@@ -28,10 +28,24 @@ export function customerNotificationCopy(
         targetType: "order",
         href: orderHref(reference),
       };
+    case "order.confirmed":
+      return {
+        title: "Order confirmed",
+        body: `Order ${reference} has been confirmed. This is not an invoice.`,
+        targetType: "order",
+        href: orderHref(reference),
+      };
     case "order.shipped":
       return {
-        title: "Order shipped",
-        body: `Order ${reference} is marked as shipped.`,
+        title: "Order dispatched",
+        body: `Order ${reference} has been dispatched.`,
+        targetType: "order",
+        href: orderHref(reference),
+      };
+    case "order.delivered":
+      return {
+        title: "Order delivered",
+        body: `Order ${reference} has been marked as delivered.`,
         targetType: "order",
         href: orderHref(reference),
       };

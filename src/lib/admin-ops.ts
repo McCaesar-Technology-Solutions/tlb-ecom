@@ -9,6 +9,15 @@ import {
 } from "@/lib/commerce-status";
 import { loadStaffAccess } from "@/lib/staff";
 
+function isMissingTrustedRpc(message: string, functionName: string) {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes(functionName.toLowerCase()) ||
+    lower.includes("schema cache") ||
+    lower.includes("could not find the function")
+  );
+}
+
 const ORDER_STATUSES = Constants.public.Enums.order_status;
 const QUOTE_STATUSES = Constants.public.Enums.quote_status;
 
@@ -71,20 +80,51 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
 
     assertValidOrderTransition(existing.status, data.status);
 
-    const { data: row, error } = await supabaseAdmin
-      .from("orders")
-      .update({ status: data.status })
-      .eq("id", data.orderId)
-      .eq("status", existing.status)
-      .select("id, reference, status, shipping_email, user_id")
-      .maybeSingle();
+    const { data: payload, error } = await supabaseAdmin.rpc("staff_transition_order_status", {
+      p_order_id: data.orderId,
+      p_staff_user_id: context.userId,
+      p_next_status: data.status,
+    });
 
     if (error) {
       console.error("[updateOrderStatus]", error.message);
+      const lower = error.message.toLowerCase();
+      if (isMissingTrustedRpc(error.message, "staff_transition_order_status")) {
+        throw new Error("Order status cannot be updated until fulfillment is enabled on the database");
+      }
+      if (lower.includes("delivery address is required")) {
+        throw new Error("Add a complete delivery address before confirming this order");
+      }
+      if (lower.includes("invalid order status")) throw new Error("Invalid order status transition");
+      if (lower.includes("unauthorized")) throw new Error("Unauthorized");
+      if (lower.includes("not found")) throw new Error("Order not found");
       throw new Error("Could not update order status");
     }
-    if (!row) {
+
+    const rpcResult = payload as {
+      order_id?: string;
+      reference?: string;
+      status?: string;
+      user_id?: string;
+      shipping_email?: string | null;
+      previous_status?: string;
+      replayed?: boolean;
+    } | null;
+
+    if (!rpcResult?.order_id || !rpcResult.reference || !rpcResult.status) {
       throw new Error("Could not update order status");
+    }
+
+    const row = {
+      id: String(rpcResult.order_id),
+      reference: String(rpcResult.reference),
+      status: rpcResult.status as typeof existing.status,
+      shipping_email: rpcResult.shipping_email ?? existing.shipping_email,
+      user_id: String(rpcResult.user_id ?? existing.user_id),
+    };
+
+    if (rpcResult.replayed) {
+      return { reference: row.reference, status: row.status };
     }
 
     const result = { reference: row.reference, status: row.status };
@@ -125,6 +165,7 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
 
 const cancelOrderSchema = z.object({
   orderId: z.string().uuid(),
+  reason: z.string().trim().min(3, "Enter a cancellation reason").max(500),
 });
 
 export const cancelOrder = createServerFn({ method: "POST" })
@@ -152,12 +193,22 @@ export const cancelOrder = createServerFn({ method: "POST" })
 
     const { data: payload, error } = await supabaseAdmin.rpc("cancel_order_and_restore_stock", {
       p_order_id: data.orderId,
+      p_reason: data.reason,
     });
 
     if (error) {
       console.error("[cancelOrder]", error.message);
       const lower = error.message.toLowerCase();
+      if (
+        isMissingTrustedRpc(error.message, "cancel_order_and_restore_stock") ||
+        lower.includes("p_reason")
+      ) {
+        throw new Error(
+          "Order cancellation cannot proceed until the stock-safe cancellation function is enabled on the database",
+        );
+      }
       if (lower.includes("cannot be cancelled")) throw new Error("This order cannot be cancelled");
+      if (lower.includes("reason is required")) throw new Error("Enter a cancellation reason");
       if (lower.includes("not found")) throw new Error("Order not found");
       throw new Error("Could not cancel order");
     }

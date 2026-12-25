@@ -30,8 +30,14 @@ export function subjectForTransactionalEmail(
   if (templateId === "quote-declined") {
     return reference ? `Update on quote request ${reference}` : "Update on your quote request";
   }
+  if (templateId === "order-confirmed") {
+    return reference ? `Order ${reference} has been confirmed` : "Your order has been confirmed";
+  }
   if (templateId === "order-shipped") {
     return reference ? `Order ${reference} has been dispatched` : "Your order has been dispatched";
+  }
+  if (templateId === "order-delivered") {
+    return reference ? `Order ${reference} has been delivered` : "Your order has been delivered";
   }
   if (templateId === "order-cancelled") {
     return reference ? `Order ${reference} was cancelled` : "Your order was cancelled";

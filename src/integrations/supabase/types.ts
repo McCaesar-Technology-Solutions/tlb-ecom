@@ -830,6 +830,50 @@ export type Database = {
           },
         ]
       }
+      order_fulfillment_events: {
+        Row: {
+          actor_kind: string
+          actor_user_id: string | null
+          created_at: string
+          event_kind: string
+          from_status: Database["public"]["Enums"]["order_status"] | null
+          id: string
+          note: string | null
+          order_id: string
+          to_status: Database["public"]["Enums"]["order_status"] | null
+        }
+        Insert: {
+          actor_kind: string
+          actor_user_id?: string | null
+          created_at?: string
+          event_kind: string
+          from_status?: Database["public"]["Enums"]["order_status"] | null
+          id?: string
+          note?: string | null
+          order_id: string
+          to_status?: Database["public"]["Enums"]["order_status"] | null
+        }
+        Update: {
+          actor_kind?: string
+          actor_user_id?: string | null
+          created_at?: string
+          event_kind?: string
+          from_status?: Database["public"]["Enums"]["order_status"] | null
+          id?: string
+          note?: string | null
+          order_id?: string
+          to_status?: Database["public"]["Enums"]["order_status"] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_fulfillment_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           id: string
@@ -878,13 +922,19 @@ export type Database = {
           shipping_address: string | null
           shipping_city: string | null
           shipping_email: string | null
+          shipping_instructions: string | null
           shipping_name: string | null
           shipping_phone: string | null
+          shipping_region: string | null
+          source_quote_id: string | null
           status: Database["public"]["Enums"]["order_status"]
           subtotal: number
           total: number
           updated_at: string
           user_id: string
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          delivery_address_submitted_at: string | null
         }
         Insert: {
           created_at?: string
@@ -895,13 +945,19 @@ export type Database = {
           shipping_address?: string | null
           shipping_city?: string | null
           shipping_email?: string | null
+          shipping_instructions?: string | null
           shipping_name?: string | null
           shipping_phone?: string | null
+          shipping_region?: string | null
+          source_quote_id?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           subtotal?: number
           total?: number
           updated_at?: string
           user_id: string
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          delivery_address_submitted_at?: string | null
         }
         Update: {
           created_at?: string
@@ -912,13 +968,19 @@ export type Database = {
           shipping_address?: string | null
           shipping_city?: string | null
           shipping_email?: string | null
+          shipping_instructions?: string | null
           shipping_name?: string | null
           shipping_phone?: string | null
+          shipping_region?: string | null
+          source_quote_id?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           subtotal?: number
           total?: number
           updated_at?: string
           user_id?: string
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          delivery_address_submitted_at?: string | null
         }
         Relationships: []
       }
@@ -1164,6 +1226,7 @@ export type Database = {
           id: string
           institution: string | null
           notes: string | null
+          pricing_released: boolean
           reference: string
           status: Database["public"]["Enums"]["quote_status"]
           updated_at: string
@@ -1177,6 +1240,7 @@ export type Database = {
           id?: string
           institution?: string | null
           notes?: string | null
+          pricing_released?: boolean
           reference: string
           status?: Database["public"]["Enums"]["quote_status"]
           updated_at?: string
@@ -1190,6 +1254,7 @@ export type Database = {
           id?: string
           institution?: string | null
           notes?: string | null
+          pricing_released?: boolean
           reference?: string
           status?: Database["public"]["Enums"]["quote_status"]
           updated_at?: string
@@ -1935,7 +2000,28 @@ export type Database = {
         Returns: Json
       }
       cancel_order_and_restore_stock: {
-        Args: { p_order_id: string }
+        Args: { p_order_id: string; p_reason: string }
+        Returns: Json
+      }
+      save_order_delivery_address: {
+        Args: {
+          p_order_id: string
+          p_user_id: string
+          p_recipient_name: string
+          p_phone: string
+          p_address: string
+          p_city: string
+          p_region: string
+          p_instructions: string
+        }
+        Returns: Json
+      }
+      staff_transition_order_status: {
+        Args: {
+          p_order_id: string
+          p_staff_user_id: string
+          p_next_status: Database["public"]["Enums"]["order_status"]
+        }
         Returns: Json
       }
       has_role: {

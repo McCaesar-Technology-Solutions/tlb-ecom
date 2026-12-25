@@ -1,6 +1,8 @@
 export const CUSTOMER_NOTIFICATION_EVENT_TYPES = [
   "order.created",
+  "order.confirmed",
   "order.shipped",
+  "order.delivered",
   "order.cancelled",
   "order.payment_failed",
   "quote.submitted",
@@ -19,8 +21,12 @@ export function customerNotificationEventKey(
   switch (eventType) {
     case "order.created":
       return `order.created:${entityId}`;
+    case "order.confirmed":
+      return `order.confirmed:${entityId}`;
     case "order.shipped":
       return `order.shipped:${entityId}`;
+    case "order.delivered":
+      return `order.delivered:${entityId}`;
     case "order.cancelled":
       return `order.cancelled:${entityId}`;
     case "order.payment_failed":

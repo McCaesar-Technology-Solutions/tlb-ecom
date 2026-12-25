@@ -84,3 +84,30 @@ export function isTerminalOrderStatus(status: OrderStatus) {
 export function isTerminalQuoteStatus(status: QuoteStatus) {
   return status === "accepted" || status === "declined";
 }
+
+/** Display text only. Status mutations must keep sending the enum value. */
+export function formatStatusLabel(status: string) {
+  return status.replaceAll("_", " ").replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+}
+
+/** Staff-facing fulfillment labels mapped onto the established order_status enum. */
+export function staffOrderStatusLabel(status: OrderStatus | string) {
+  switch (status) {
+    case "pending":
+      return "Pending";
+    case "paid":
+      return "Confirmed";
+    case "processing":
+      return "Processing";
+    case "shipped":
+      return "Dispatched";
+    case "completed":
+      return "Delivered";
+    case "cancelled":
+      return "Cancelled";
+    case "payment_failed":
+      return "Payment Failed";
+    default:
+      return formatStatusLabel(status);
+  }
+}

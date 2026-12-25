@@ -119,7 +119,13 @@ function Account() {
             references={(orders.data ?? []).map((item) => item.reference)}
           >
             {(orders.data ?? []).map((o) => (
-              <AccountOrderCard key={o.id} order={o} highlighted={search.ref === o.reference} />
+              <AccountOrderCard
+                key={o.id}
+                order={o}
+                highlighted={search.ref === o.reference}
+                defaultRecipientName={profile.data?.full_name ?? null}
+                defaultPhone={profile.data?.phone ?? null}
+              />
             ))}
           </HistoryPanel>
         </TabsContent>

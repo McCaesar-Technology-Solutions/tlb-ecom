@@ -18,7 +18,7 @@ function AdminOrdersPage() {
     <AdminPageStack>
       <AdminPageHeader
         title="Orders"
-        description="Update fulfilment status or cancel a pending order. Cancellation restocks through the server."
+        description="Confirm, prepare, dispatch, or deliver orders. Cancellation requires a reason and only restocks when a sale was recorded."
       />
       {orders.isLoading ? (
         <AdminLoading label="Loading orders" />

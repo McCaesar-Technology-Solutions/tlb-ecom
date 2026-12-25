@@ -31,7 +31,7 @@ export function orderStatusLabel(status: Enums<"order_status">) {
     case "shipped":
       return "Dispatched";
     case "completed":
-      return "Completed";
+      return "Delivered";
     case "cancelled":
       return "Cancelled";
     case "payment_failed":
@@ -46,7 +46,38 @@ export function orderStatusExplanation(status: Enums<"order_status">) {
   if (status === "payment_failed") {
     return "This order needs attention. Please contact TLB.";
   }
+  if (status === "pending") {
+    return "Add a delivery address so TLB can confirm and prepare this order.";
+  }
   return null;
+}
+
+export const ORDER_PROGRESS_STEPS = [
+  { status: "pending", label: "Awaiting confirmation" },
+  { status: "paid", label: "Confirmed" },
+  { status: "processing", label: "Being prepared" },
+  { status: "shipped", label: "Dispatched" },
+  { status: "completed", label: "Delivered" },
+] as const;
+
+export function orderProgressIndex(status: Enums<"order_status">) {
+  if (status === "cancelled" || status === "payment_failed") return -1;
+  return ORDER_PROGRESS_STEPS.findIndex((step) => step.status === status);
+}
+
+export function fulfillmentEventLabel(
+  kind: string,
+  toStatus: Enums<"order_status"> | null | undefined,
+) {
+  if (kind === "created") return "Order recorded";
+  if (kind === "address_submitted") return "Delivery address submitted";
+  if (kind === "address_updated") return "Delivery address updated";
+  if (kind === "cancelled") return "Order cancelled";
+  if (toStatus === "paid") return "Order confirmed";
+  if (toStatus === "processing") return "Preparation started";
+  if (toStatus === "shipped") return "Order dispatched";
+  if (toStatus === "completed") return "Order delivered";
+  return "Fulfillment update";
 }
 
 export function quoteStatusLabel(status: Enums<"quote_status">) {

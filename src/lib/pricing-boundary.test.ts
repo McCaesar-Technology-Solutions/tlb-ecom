@@ -38,8 +38,23 @@ test("staff catalogue prices stay on authenticated service-role reads", () => {
   assert.match(products, /supabaseAdmin/);
 });
 
-test("hotfix leaves mail processor, cron, and production mail defaults unchanged", () => {
+test("staff quotation reads stay on authenticated service-role endpoints", () => {
+  const admin = source("src/lib/queries/admin.ts");
+  assert.match(admin, /readStaffQuotes = createServerFn/);
+  assert.match(admin, /await loadStaffAccess\(context\.userId\)/);
+  const quoteReads = admin.slice(admin.indexOf("const readStaffQuotes"), admin.indexOf("export function useAdminOrders"));
+  assert.doesNotMatch(quoteReads, /supabase\.from\("quotes"\)|supabase\.from\("quote_items"\)/);
+  assert.match(quoteReads, /supabaseAdmin/);
+});
+
+test("fulfillment mail templates stay price-free and cron path is unchanged", () => {
   assert.equal(source("vercel.json").includes("/api/cron/transactional-email"), true);
-  assert.doesNotMatch(source("src/server/mail/templates.ts"), /order-confirmed|order-delivered/);
-  assert.doesNotMatch(source("src/server/mail/commerce.ts"), /order-confirmed|order-delivered/);
+  const templates = source("src/server/mail/templates.ts");
+  const commerce = source("src/server/mail/commerce.ts");
+  assert.match(templates, /order-confirmed/);
+  assert.match(templates, /order-delivered/);
+  assert.match(commerce, /order-confirmed/);
+  assert.match(commerce, /order-delivered/);
+  assert.doesNotMatch(templates, /\bprice\b|institutional_price|quoted_price/);
+  assert.doesNotMatch(commerce, /\bprice\b|institutional_price|quoted_price/);
 });

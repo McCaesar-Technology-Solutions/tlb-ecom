@@ -15,6 +15,14 @@ describe("account status copy", () => {
     assert.match(orderStatusExplanation("payment_failed") ?? "", /contact TLB/i);
   });
 
+  test("fulfillment labels follow the established order statuses", () => {
+    assert.equal(orderStatusLabel("pending"), "Awaiting confirmation");
+    assert.equal(orderStatusLabel("paid"), "Confirmed");
+    assert.equal(orderStatusLabel("processing"), "Being prepared");
+    assert.equal(orderStatusLabel("shipped"), "Dispatched");
+    assert.equal(orderStatusLabel("completed"), "Delivered");
+  });
+
   test("quote statuses have labels and explanations", () => {
     assert.equal(quoteStatusLabel("submitted"), "Submitted");
     assert.equal(quoteStatusLabel("reviewed"), "Under review");

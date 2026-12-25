@@ -15,6 +15,7 @@ type Order = {
   status: OrderStatus;
   items: { productId: string; quantity: number }[];
   cancelMail: number;
+  saleRecorded?: boolean;
 };
 
 export class StockLifecycleStore {
@@ -56,20 +57,22 @@ export class StockLifecycleStore {
             .map((m) => m.productId),
         );
 
-        for (const item of order.items) {
-          if (returnKey.has(item.productId)) return { ok: false, error: "duplicate return" };
-          const product = this.products.get(item.productId);
-          if (!product) return { ok: false, error: "Product not found" };
-          product.stock += item.quantity;
-          this.movements.push({
-            productId: item.productId,
-            changeQty: item.quantity,
-            reason: "return",
-            referenceId: orderId,
-            note: "order_cancel",
-            createdBy: null,
-          });
-          returnKey.add(item.productId);
+        if (order.saleRecorded !== false) {
+          for (const item of order.items) {
+            if (returnKey.has(item.productId)) return { ok: false, error: "duplicate return" };
+            const product = this.products.get(item.productId);
+            if (!product) return { ok: false, error: "Product not found" };
+            product.stock += item.quantity;
+            this.movements.push({
+              productId: item.productId,
+              changeQty: item.quantity,
+              reason: "return",
+              referenceId: orderId,
+              note: "order_cancel",
+              createdBy: null,
+            });
+            returnKey.add(item.productId);
+          }
         }
         order.status = "cancelled";
         order.cancelMail += 1;

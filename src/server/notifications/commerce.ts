@@ -64,8 +64,14 @@ export async function createOrderLifecycleNotification(order: OrderSource): Prom
   }
   if (!order.userId) return { ok: false, skipped: "missing_user" };
 
+  if (order.nextStatus === "paid") {
+    return createTyped("order.confirmed", order.userId, order.id, order.reference);
+  }
   if (order.nextStatus === "shipped") {
     return createTyped("order.shipped", order.userId, order.id, order.reference);
+  }
+  if (order.nextStatus === "completed") {
+    return createTyped("order.delivered", order.userId, order.id, order.reference);
   }
   if (order.nextStatus === "cancelled") {
     return createTyped("order.cancelled", order.userId, order.id, order.reference);

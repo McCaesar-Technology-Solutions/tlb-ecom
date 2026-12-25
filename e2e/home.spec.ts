@@ -4,7 +4,7 @@ test("homepage loads", async ({ page }) => {
   const response = await page.goto("/");
   expect(response?.ok()).toBeTruthy();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Laboratory supplies for serious work.",
+    "Reliable laboratory supplies for research, education and industry.",
   );
   await expect(page.getByRole("heading", { name: "New in catalogue" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Best sellers" })).toHaveCount(0);
@@ -40,9 +40,9 @@ test("hero autoplay does not advance under reduced motion", async ({ page }) => 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Laboratory supplies for serious work.");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Reliable laboratory supplies for research, education and industry.");
   await page.clock.fastForward(8_000);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Laboratory supplies for serious work.");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Reliable laboratory supplies for research, education and industry.");
 });
 
 test("hero autoplay pauses while a slide control is focused", async ({ page }) => {

@@ -1,3 +1,4 @@
+import { formatStatusLabel } from "@/lib/commerce-status";
 import { cn } from "@/lib/utils";
 
 const tones = {
@@ -22,7 +23,7 @@ export function StatusBadge({
         tones[tone],
       )}
     >
-      {children.replaceAll("_", " ")}
+      {formatStatusLabel(children)}
     </span>
   );
 }
