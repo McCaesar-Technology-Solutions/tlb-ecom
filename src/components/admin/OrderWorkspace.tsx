@@ -213,35 +213,55 @@ function OrderList({
       {filtered.length === 0 ? (
         <AdminEmpty>No orders match that search.</AdminEmpty>
       ) : (
-        <AdminTable>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Reference</TableHead>
-              <TableHead className="hidden md:table-cell">Created</TableHead>
-              <TableHead className="hidden sm:table-cell">Customer</TableHead>
-              <TableHead className="text-right">Lines</TableHead>
-              <TableHead className="text-right">Total</TableHead>
-              <TableHead>Status</TableHead>
-              {compact ? null : <TableHead className="text-center">Actions</TableHead>}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+        <>
+          <ul className="divide-y divide-border md:hidden">
             {rows.map((order) => (
-              <OrderRow
-                key={order.id}
-                order={order}
-                compact={Boolean(compact)}
-                selected={openId === order.id}
-                busy={busyId === order.id}
-                imageSrc={orderThumb(order, productById)}
-                openerRef={openerRefFor(order.id)}
-                onOpen={() => onOpen(order.id)}
-                onStatus={(status) => onStatus(order, status)}
-                onCancel={() => onCancel(order)}
-              />
+              <li key={order.id} className="px-4 py-4">
+                <OrderMobileCard
+                  order={order}
+                  compact={Boolean(compact)}
+                  selected={openId === order.id}
+                  busy={busyId === order.id}
+                  imageSrc={orderThumb(order, productById)}
+                  openerRef={openerRefFor(order.id)}
+                  onOpen={() => onOpen(order.id)}
+                  onStatus={(status) => onStatus(order, status)}
+                />
+              </li>
             ))}
-          </TableBody>
-        </AdminTable>
+          </ul>
+          <div className="hidden md:block">
+            <AdminTable>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Reference</TableHead>
+                  <TableHead className="hidden md:table-cell">Created</TableHead>
+                  <TableHead className="hidden sm:table-cell">Customer</TableHead>
+                  <TableHead className="text-right">Lines</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead>Status</TableHead>
+                  {compact ? null : <TableHead className="text-center">Actions</TableHead>}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((order) => (
+                  <OrderRow
+                    key={order.id}
+                    order={order}
+                    compact={Boolean(compact)}
+                    selected={openId === order.id}
+                    busy={busyId === order.id}
+                    imageSrc={orderThumb(order, productById)}
+                    openerRef={openerRefFor(order.id)}
+                    onOpen={() => onOpen(order.id)}
+                    onStatus={(status) => onStatus(order, status)}
+                    onCancel={() => onCancel(order)}
+                  />
+                ))}
+              </TableBody>
+            </AdminTable>
+          </div>
+        </>
       )}
       {compact || filtered.length === 0 ? null : (
         <AdminPagination
@@ -266,6 +286,72 @@ function orderThumb(
   if (!productId) return productImage("");
   const product = productById.get(productId);
   return product?.image_url?.trim() || productImage(product?.category_slug ?? "");
+}
+
+function OrderMobileCard({
+  order,
+  compact = false,
+  selected,
+  busy,
+  imageSrc,
+  openerRef,
+  onOpen,
+  onStatus,
+}: {
+  order: AdminOrder;
+  compact?: boolean;
+  selected: boolean;
+  busy: boolean;
+  imageSrc: string;
+  openerRef: (node: HTMLButtonElement | null) => void;
+  onOpen: () => void;
+  onStatus: (status: (typeof ORDER_STATUSES)[number]) => void;
+}) {
+  const terminal = isTerminalOrderStatus(order.status);
+
+  return (
+    <article className="space-y-3">
+      <div className="flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-admin-table">
+          <img src={imageSrc} alt="" className="h-full w-full object-cover" />
+        </span>
+        <button
+          ref={openerRef}
+          type="button"
+          className="min-w-0 flex-1 rounded-[8px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#523784]"
+          aria-haspopup="dialog"
+          aria-expanded={selected}
+          aria-label={`Open order ${order.reference}`}
+          onClick={onOpen}
+        >
+          <AdminIdentity hint={order.shipping_name ?? order.order_items[0]?.product_name}>
+            {order.reference}
+          </AdminIdentity>
+        </button>
+      </div>
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span className="text-muted-foreground">
+          {order.order_items.length} line{order.order_items.length === 1 ? "" : "s"}
+        </span>
+        <span className="font-medium tabular-nums">{formatGHS(Number(order.total))}</span>
+      </div>
+      {terminal || compact ? (
+        <StatusBadge tone={orderStatusTone(order.status)}>{staffOrderStatusLabel(order.status)}</StatusBadge>
+      ) : (
+        <OrderStatusControl
+          reference={order.reference}
+          status={order.status}
+          busy={busy}
+          onStatus={onStatus}
+          className="h-11 min-h-11 w-full rounded-[8px] text-xs"
+          ariaLabel={`Status for ${order.reference}`}
+        />
+      )}
+      <Button type="button" variant="outline" className="h-11 min-h-11 w-full" onClick={onOpen}>
+        View order
+      </Button>
+    </article>
+  );
 }
 
 function OrderRow({
