@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useStore } from "@/lib/store";
-import { formatGHS } from "@/lib/catalog-utils";
 import { useProduct, useProducts } from "@/lib/queries/products";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,7 +59,7 @@ function ExperimentLine({
         className="w-20"
       />
       <span className="w-28 text-right text-xs text-muted-foreground">
-        {p ? formatGHS(p.price * item.qty) : "—"}
+        {p?.unit ?? "—"}
       </span>
       <Button
         size="icon"
@@ -167,10 +166,6 @@ function Experiments() {
 
           {list.data?.map((exp) => {
             const items = (exp.items as unknown as ExpItem[]) ?? [];
-            const total = items.reduce((sum, i) => {
-              const p = products?.find((prod) => prod.id === i.id);
-              return sum + (p ? p.price * i.qty : 0);
-            }, 0);
             return (
               <section key={exp.id} className="rounded-card bg-card p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -252,9 +247,6 @@ function Experiments() {
                   >
                     <Plus className="h-4 w-4" /> Add item
                   </Button>
-                  <span className="ml-auto font-display text-sm font-bold text-primary">
-                    {formatGHS(total)}
-                  </span>
                 </div>
               </section>
             );

@@ -30,7 +30,7 @@ function CartCount({ count }: { count: number }) {
 type ShopDeepLink = {
   label: string;
   to: "/shop";
-  search?: { inStock?: true; sort?: "price-asc" | "price-desc" };
+  search?: { inStock?: true; sort?: "name-desc" | "newest" };
 };
 type HashDeepLink =
   | { label: string; to: "/"; hash: string }
@@ -54,8 +54,7 @@ const publicNav: {
     links: [
       { label: "Full catalogue", to: "/shop" },
       { label: "In stock", to: "/shop", search: { inStock: true } },
-      { label: "Lowest price", to: "/shop", search: { sort: "price-asc" } },
-      { label: "Highest price", to: "/shop", search: { sort: "price-desc" } },
+      { label: "Newest arrivals", to: "/shop", search: { sort: "newest" } },
     ],
   },
   {

@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { normalizeShopSort } from "./shop-search.ts";
 
 describe("normalizeShopSort", () => {
-  test("keeps the two catalogue sorts", () => {
-    assert.equal(normalizeShopSort("price-asc"), "price-asc");
-    assert.equal(normalizeShopSort("price-desc"), "price-desc");
+  test("keeps the two non-financial catalogue sorts", () => {
+    assert.equal(normalizeShopSort("name-desc"), "name-desc");
+    assert.equal(normalizeShopSort("price-asc"), undefined);
+    assert.equal(normalizeShopSort("newest"), "newest");
+    assert.equal(normalizeShopSort("price-desc"), undefined);
   });
 
   test("unknown and default sorts are not a selected value", () => {

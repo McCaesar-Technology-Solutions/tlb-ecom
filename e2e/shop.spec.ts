@@ -6,6 +6,12 @@ async function clearStore(page: Page) {
   });
 }
 
+function primaryPurchaseActions(page: Page) {
+  // Product-detail quote control is named "Add to quote".
+  // Related-product cards use the distinct name "Add to quote request".
+  return page.getByRole("button", { name: "Add to quote", exact: true }).locator("..");
+}
+
 test.describe("shop catalogue", () => {
   test("shop loads products", async ({ page }) => {
     await page.goto("/shop");
@@ -14,8 +20,8 @@ test.describe("shop catalogue", () => {
   });
 
   test("header search on the shop page keeps sort and in-stock", async ({ page }) => {
-    await page.goto("/shop?sort=price-asc&inStock=true");
-    await expect(page.getByRole("combobox", { name: "Sort products" })).toContainText("Price: low to high", {
+    await page.goto("/shop?sort=newest&inStock=true");
+    await expect(page.getByRole("combobox", { name: "Sort products" })).toContainText("Newest arrivals", {
       timeout: 15_000,
     });
     await expect(page.getByRole("checkbox", { name: "In stock only" })).toBeChecked();
@@ -23,9 +29,9 @@ test.describe("shop catalogue", () => {
     await search.fill("methanol");
     await search.press("Enter");
     await expect(page).toHaveURL(/q=methanol/);
-    await expect(page).toHaveURL(/sort=price-asc/);
+    await expect(page).toHaveURL(/sort=newest/);
     await expect(page).toHaveURL(/inStock=true/);
-    await expect(page.getByRole("combobox", { name: "Sort products" })).toContainText("Price: low to high");
+    await expect(page.getByRole("combobox", { name: "Sort products" })).toContainText("Newest arrivals");
     await expect(page.getByRole("checkbox", { name: "In stock only" })).toBeChecked();
   });
 
@@ -61,12 +67,21 @@ test.describe("shop catalogue", () => {
     await expect(page.getByRole("article").first()).toBeVisible({ timeout: 15_000 });
   });
 
-  test("sorting by price updates the URL", async ({ page }) => {
+  test("sorting by newest updates the URL", async ({ page }) => {
     await page.goto("/shop");
     await expect(page.getByRole("article").first()).toBeVisible({ timeout: 15_000 });
     await page.getByLabel("Sort products").click();
-    await page.getByRole("option", { name: "Price: low to high" }).click({ force: true, timeout: 10_000 });
-    await expect(page).toHaveURL(/sort=price-asc/);
+    await page.getByRole("option", { name: "Newest arrivals" }).click({ force: true, timeout: 10_000 });
+    await expect(page).toHaveURL(/sort=newest/);
+  });
+
+  test("obsolete price sorts fall back to name order and still list products", async ({ page }) => {
+    await page.goto("/shop?sort=price-asc");
+    await expect(page.getByRole("heading", { name: "All products" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("Loading products…")).toBeHidden({ timeout: 15_000 });
+    await expect(page.getByRole("combobox", { name: "Sort products" })).toContainText("Name A–Z");
+    await expect(page.getByRole("article").first()).toBeVisible();
+    await expect(page.getByText("Could not load products")).toHaveCount(0);
   });
 
   test("product purchase actions stay in view on phone and tablet", async ({ page }) => {
@@ -76,8 +91,11 @@ test.describe("shop catalogue", () => {
     ]) {
       await page.setViewportSize(viewport);
       await page.goto("/product/ac-002");
-      const add = page.getByRole("button", { name: "Add to cart" });
+      await expect(page.getByRole("heading", { name: /Methanol/i })).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole("heading", { name: "Related products" })).toBeVisible({ timeout: 15_000 });
+      const add = primaryPurchaseActions(page).getByRole("button", { name: "Add to cart" });
       await expect(add).toBeVisible({ timeout: 15_000 });
+      await expect(add).toBeEnabled();
       const box = await add.boundingBox();
       expect(box).toBeTruthy();
       expect(box!.y).toBeGreaterThanOrEqual(0);
@@ -102,10 +120,16 @@ test.describe("shop catalogue", () => {
     await page.goto("/product/le-005");
     const heading = page.getByRole("heading", { level: 1 });
     await expect(heading).toBeVisible({ timeout: 15_000 });
-    const oos = page.getByRole("button", { name: "Out of stock" });
+    const actions = primaryPurchaseActions(page);
+    const oos = actions.getByRole("button", { name: "Out of stock" });
     if (await oos.count()) {
+      await expect(oos).toBeVisible();
       await expect(oos).toBeDisabled();
-      await expect(page.getByRole("button", { name: "Add to cart" })).toHaveCount(0);
+      await expect(actions.getByRole("button", { name: "Add to cart" })).toHaveCount(0);
+      await oos.click({ force: true });
+      const stored = await page.evaluate(() => window.localStorage.getItem("tlb-store-v1") ?? "");
+      expect(stored).not.toContain("le-005");
+      await expect(page.getByRole("heading", { name: "Related products" })).toBeVisible({ timeout: 15_000 });
       return;
     }
     test.info().annotations.push({

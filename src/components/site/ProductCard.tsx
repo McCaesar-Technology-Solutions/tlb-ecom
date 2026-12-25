@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { FileText, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
-import { formatGHS, remainingPurchasableQty, stockLabel, stockStatus, unavailableReason, purchaseUnavailableLabel, purchaseUnavailableMessage } from "@/lib/catalog-utils";
+import { remainingPurchasableQty, stockLabel, stockStatus, unavailableReason, purchaseUnavailableLabel, purchaseUnavailableMessage } from "@/lib/catalog-utils";
 import type { CatalogProduct } from "@/lib/queries/products";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
@@ -78,10 +78,7 @@ export function ProductCard({
           {stockLabel(product.stock_quantity, product.low_stock_threshold)}
         </p>
 
-        <div className="mt-3 flex items-baseline gap-1">
-          <span className="text-lg font-bold text-primary">{formatGHS(product.price)}</span>
-          {product.unit ? <span className="text-sm text-muted-foreground">/ {product.unit}</span> : null}
-        </div>
+        {product.unit ? <p className="mt-3 text-sm text-muted-foreground">{product.unit}</p> : null}
 
         <div className="mt-auto flex items-center gap-2 pt-4">
           {canAdd ? (

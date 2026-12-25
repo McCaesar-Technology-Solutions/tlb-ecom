@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueries } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { LineQuantityInput } from "@/components/site/LineQuantityInput";
-import { formatGHS, remainingPurchasableQty, stockLabel, stockStatus } from "@/lib/catalog-utils";
+import { remainingPurchasableQty, stockLabel, stockStatus } from "@/lib/catalog-utils";
 import { fetchProductBySlug, useProduct } from "@/lib/queries/products";
 import { useStore, type LineItem } from "@/lib/store";
 import { Button } from "@/components/ui/button";
@@ -78,9 +78,7 @@ function CartLine({
           {product.name}
         </Link>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {formatGHS(product.price)}
-          {product.unit ? ` / ${product.unit}` : ""}
-          {" · "}
+          {product.unit ? `${product.unit} · ` : ""}
           {stockLabel(product.stock_quantity, product.low_stock_threshold)}
         </p>
         {unavailable ? (
@@ -121,9 +119,6 @@ function CartLine({
           </Button>
         </div>
       </div>
-      <p className="font-display text-sm font-bold sm:text-right">
-        {unavailable ? "—" : formatGHS(product.price * line.qty)}
-      </p>
     </div>
   );
 }
@@ -138,11 +133,6 @@ function CartPage() {
     })),
   });
   const linesLoading = lineQueries.some((q) => q.isLoading);
-  const cartSubtotal = cart.reduce((sum, line, i) => {
-    const product = lineQueries[i]?.data;
-    if (!product || product.stock_quantity <= 0) return sum;
-    return sum + product.price * line.qty;
-  }, 0);
   const checkoutBlocked = cart.some((line, i) => {
     const product = lineQueries[i]?.data;
     if (!product) return true;
@@ -180,16 +170,16 @@ function CartPage() {
             <h2 className="font-display text-base font-bold">Order summary</h2>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Subtotal</dt>
-                <dd className="font-medium">{formatGHS(cartSubtotal)}</dd>
+                <dt className="text-muted-foreground">Items</dt>
+                <dd className="font-medium">{cart.length}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Pricing</dt>
+                <dd className="text-muted-foreground">Confirmed with your order</dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">Delivery</dt>
                 <dd className="text-muted-foreground">Quoted separately</dd>
-              </div>
-              <div className="flex justify-between border-t border-border pt-3 text-base font-semibold">
-                <dt>Total</dt>
-                <dd className="text-primary">{formatGHS(cartSubtotal)}</dd>
               </div>
             </dl>
             {checkoutBlocked && !linesLoading ? (

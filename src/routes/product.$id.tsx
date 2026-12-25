@@ -2,7 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { FileText, ShoppingCart, Check } from "lucide-react";
 import { toast } from "sonner";
-import { formatGHS, remainingPurchasableQty, stockLabel, stockStatus, unavailableReason, purchaseUnavailableLabel, purchaseUnavailableMessage } from "@/lib/catalog-utils";
+import { remainingPurchasableQty, stockLabel, stockStatus, unavailableReason, purchaseUnavailableLabel, purchaseUnavailableMessage } from "@/lib/catalog-utils";
 import { fetchProductBySlug, useCategories, useRelatedProducts } from "@/lib/queries/products";
 import { useStore } from "@/lib/store";
 import { ProductCard } from "@/components/site/ProductCard";
@@ -141,12 +141,11 @@ function ProductDetail() {
             {product.sku ? <Badge variant="secondary">{product.sku}</Badge> : null}
           </div>
 
-          <div className="mt-6 flex items-baseline gap-2">
-            <span className="text-3xl font-bold tabular-nums tracking-tight text-primary">{formatGHS(product.price)}</span>
-            <span className="text-sm text-muted-foreground">per {product.unit}</span>
-          </div>
+          {product.unit ? (
+            <p className="mt-6 text-sm text-muted-foreground">Unit: {product.unit}</p>
+          ) : null}
           <p className="mt-1 text-sm text-muted-foreground">
-            Prices exclude delivery. Request a quotation if you need organisation-specific pricing.
+            Pricing is provided on quotation. Request a quote if you need organisation-specific pricing.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">

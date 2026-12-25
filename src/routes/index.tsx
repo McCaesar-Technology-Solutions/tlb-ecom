@@ -90,7 +90,7 @@ function Home() {
           </p>
           <ol className="mt-8 grid list-none gap-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-stretch">
             {[
-              { step: "1", title: "Browse the catalogue", text: "Find chemicals, glassware, equipment and consumables with Ghana cedi list prices.", icon: Search },
+              { step: "1", title: "Browse the catalogue", text: "Find chemicals, glassware, equipment and consumables.", icon: Search },
               { step: "2", title: "Order or request a quote", text: "Place an order from your cart, or send a quote list for our team to price.", icon: ShoppingCart },
               { step: "3", title: "We confirm offline", text: "Availability, delivery and invoicing are arranged with TLB after we receive your request.", icon: Truck },
             ].map((item, index) => (

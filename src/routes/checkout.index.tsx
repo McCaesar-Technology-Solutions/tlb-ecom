@@ -2,7 +2,6 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueries } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { formatGHS } from "@/lib/catalog-utils";
 import { fetchProductBySlug, useProduct } from "@/lib/queries/products";
 import { useStore, type LineItem } from "@/lib/store";
 import { useAuth } from "@/hooks/useAuth";
@@ -59,7 +58,6 @@ function CheckoutLine({ line, onRemove }: { line: LineItem; onRemove: (id: strin
       <span className="text-muted-foreground">
         {line.qty} × {product.name}
       </span>
-      <span>{formatGHS(product.price * line.qty)}</span>
     </li>
   );
 }
@@ -100,13 +98,6 @@ function Checkout() {
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  const items = cart
-    .map((l, i) => {
-      const p = lineQueries[i]?.data;
-      return p ? { id: p.id, name: p.name, qty: l.qty, price: p.price, unit: p.unit } : null;
-    })
-    .filter(Boolean);
-  const cartSubtotal = items.reduce((sum, i) => sum + (i ? i.price * i.qty : 0), 0);
   const linesLoading = lineQueries.some((q) => q.isLoading);
   const linesMissing = cart.some((_, i) => {
     const query = lineQueries[i];
@@ -266,9 +257,8 @@ function Checkout() {
               <CheckoutLine key={line.id} line={line} onRemove={removeFromCart} />
             ))}
           </ul>
-          <div className="mt-4 flex justify-between border-t border-border pt-3 text-base font-semibold">
-            <span>Total</span>
-            <span className="text-primary">{formatGHS(cartSubtotal)}</span>
+          <div className="mt-4 border-t border-border pt-3 text-sm text-muted-foreground">
+            Pricing is confirmed when the order is processed. Delivery is quoted separately.
           </div>
           <Button
             type="submit"

@@ -3,7 +3,6 @@ import { useQueries } from "@tanstack/react-query";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { formatGHS } from "@/lib/catalog-utils";
 import { fetchProductBySlug, useProduct } from "@/lib/queries/products";
 import { useStore, type LineItem } from "@/lib/store";
 import { useAuth } from "@/hooks/useAuth";
@@ -78,8 +77,7 @@ function QuoteLine({
           {p.name}
         </Link>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          list {formatGHS(p.price)}
-          {p.unit ? ` / ${p.unit}` : ""}
+          {p.unit || "Unit to be confirmed"}
         </p>
       </div>
       <LineQuantityInput

@@ -29,7 +29,7 @@ const slides = [
     kicker: "Institutions across Ghana",
     titleLead: "Built for",
     titleAccent: "teaching, clinical and research labs.",
-    body: "Browse listed catalogue pricing, then we confirm availability, delivery and invoicing with you.",
+    body: "Browse the catalogue, then we confirm availability, delivery and invoicing with you.",
     cta: "Shop all products",
     to: "/shop" as const,
     secondary: "Request a quote",

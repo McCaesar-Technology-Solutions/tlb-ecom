@@ -1,5 +1,4 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { formatGHS } from "@/lib/catalog-utils";
 import { isWildcardOnlySearch } from "@/lib/product-search";
 import { normalizeShopSort } from "@/lib/shop-search";
 import { useCategories, useProducts } from "@/lib/queries/products";
@@ -34,12 +33,12 @@ export const Route = createFileRoute("/shop")({
       {
         name: "description",
         content:
-          "Browse analytical chemicals, laboratory equipment, glassware, PPE, consumables and furniture with Ghana cedi pricing and institutional quotes.",
+          "Browse analytical chemicals, laboratory equipment, glassware, PPE, consumables and furniture and request a quotation.",
       },
       { property: "og:title", content: "Shop laboratory supplies — TLB Enterprise" },
       {
         property: "og:description",
-        content: "Filter by category and sort by name or price across our laboratory catalogue.",
+        content: "Filter by category and sort by name or newest arrivals across our laboratory catalogue.",
       },
     ],
   }),
@@ -197,9 +196,6 @@ function Shop() {
                       : productsError
                         ? "Unable to load product count"
                         : `${results.length} product${results.length === 1 ? "" : "s"}`}
-                  {!productsLoading && !productsError && results.length > 0 && (
-                    <> · from {formatGHS(Math.min(...results.map((r) => r.price)))}</>
-                  )}
                 </p>
                 <Select
                   value={search.sort ?? "name"}
@@ -210,8 +206,8 @@ function Shop() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="name">Name A–Z</SelectItem>
-                    <SelectItem value="price-asc">Price: low to high</SelectItem>
-                    <SelectItem value="price-desc">Price: high to low</SelectItem>
+                    <SelectItem value="name-desc">Name Z–A</SelectItem>
+                    <SelectItem value="newest">Newest arrivals</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { productImage } from "@/lib/catalog-utils";
 import { productSearchOrFilter } from "@/lib/product-search";
-import type { Tables } from "@/integrations/supabase/types";
+import { projectPublicProduct, type CatalogProduct, type CategoryRow } from "@/lib/catalogue-projection";
+export type { CatalogProduct } from "@/lib/catalogue-projection";
 
 export type CatalogCategory = {
   id: string;
@@ -12,41 +13,8 @@ export type CatalogCategory = {
   image: string;
 };
 
-export type CatalogProduct = {
-  /** Catalogue URL and cart/quote list key (`products.slug`). */
-  id: string;
-  slug: string;
-  /** Live `products.id` (text). Used for order/quote RPCs. */
-  productId: string;
-  name: string;
-  description: string;
-  categoryId: string | null;
-  categorySlug: string;
-  categoryName: string;
-  price: number;
-  unit: string;
-  sku: string | null;
-  image: string;
-  /** True when `products.image_url` is set; otherwise `image` is a category illustration. */
-  hasProductImage: boolean;
-  stock_quantity: number;
-  low_stock_threshold: number;
-};
-
-type CategoryRow = Tables<"categories">;
-type ProductRow = Tables<"products">;
-type ProductWithCategory = ProductRow & {
-  categories: CategoryRow | CategoryRow[] | null;
-};
-
 function loadError(fallback: string, error: { message: string } | null): Error | null {
   return error ? new Error(fallback) : null;
-}
-
-function categoryFromJoin(row: ProductWithCategory): CategoryRow | null {
-  const cat = row.categories;
-  if (!cat) return null;
-  return Array.isArray(cat) ? (cat[0] ?? null) : cat;
 }
 
 function mapCategory(row: CategoryRow): CatalogCategory {
@@ -59,32 +27,16 @@ function mapCategory(row: CategoryRow): CatalogCategory {
   };
 }
 
-function mapProduct(row: ProductWithCategory): CatalogProduct {
-  const category = categoryFromJoin(row);
-  const categorySlug = category?.slug ?? "";
-  return {
-    id: row.slug,
-    slug: row.slug,
-    productId: row.id,
-    name: row.name,
-    description: row.description ?? "",
-    categoryId: row.category_id,
-    categorySlug,
-    categoryName: category?.name ?? "",
-    price: Number(row.price),
-    unit: row.unit_label ?? "",
-    sku: row.sku,
-    image: row.image_url || productImage(categorySlug),
-    hasProductImage: Boolean(row.image_url?.trim()),
-    stock_quantity: Number(row.stock_quantity ?? 0),
-    low_stock_threshold: Number(row.low_stock_threshold ?? 5),
-  };
-}
+const mapProduct = (row: Parameters<typeof projectPublicProduct>[0]) => projectPublicProduct(row, productImage);
 
-const PRODUCT_SELECT = "*, categories(*)" as const;
+// Match the database column allowlist. Never select a complete product row.
+const PRODUCT_COLUMNS = "id, slug, name, description, category_id, unit_label, sku, image_url, stock_quantity, low_stock_threshold" as const;
+const CATEGORY_COLUMNS = "id, slug, name, description" as const;
+const PRODUCT_SELECT = `${PRODUCT_COLUMNS}, categories(${CATEGORY_COLUMNS})` as const;
+const PRODUCT_INNER_SELECT = `${PRODUCT_COLUMNS}, categories!inner(${CATEGORY_COLUMNS})` as const;
 
 async function fetchCategories(): Promise<CatalogCategory[]> {
-  const { data, error } = await supabase.from("categories").select("*").order("name");
+  const { data, error } = await supabase.from("categories").select(CATEGORY_COLUMNS).order("name");
   const err = loadError("Could not load categories", error);
   if (err) throw err;
   return (data ?? []).map(mapCategory);
@@ -112,7 +64,7 @@ async function fetchProducts(opts: {
   const useInnerJoin = Boolean(opts.categorySlug && opts.categorySlug !== "all");
   let query = supabase
     .from("products")
-    .select(useInnerJoin ? "*, categories!inner(*)" : PRODUCT_SELECT)
+    .select(useInnerJoin ? PRODUCT_INNER_SELECT : PRODUCT_SELECT)
     .eq("is_active", true)
     .is("deleted_at", null);
 
@@ -129,8 +81,8 @@ async function fetchProducts(opts: {
     query = query.gt("stock_quantity", 0);
   }
 
-  if (opts.sort === "price-asc") query = query.order("price", { ascending: true });
-  else if (opts.sort === "price-desc") query = query.order("price", { ascending: false });
+  if (opts.sort === "name-desc") query = query.order("name", { ascending: false });
+  else if (opts.sort === "newest") query = query.order("created_at", { ascending: false });
   else query = query.order("name", { ascending: true });
 
   const { data, error } = await query;

@@ -92,7 +92,7 @@ export function Footer() {
                 </span>
                 <span>
                   <span className="block font-semibold">Order</span>
-                  <span className="text-white/75">Buy from listed catalogue pricing.</span>
+                  <span className="text-white/75">Place an order from your cart.</span>
                 </span>
               </li>
               <li className="flex gap-3">
