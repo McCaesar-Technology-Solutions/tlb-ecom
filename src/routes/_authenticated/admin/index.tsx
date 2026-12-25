@@ -26,6 +26,7 @@ function AdminOverview() {
   const quoteRows = quotes.data ?? [];
   const profileRows = profiles.data ?? [];
   const products = catalogue.data ?? [];
+  const catalogueReady = catalogue.isSuccess;
 
   const pendingOrders = orderRows.filter((o) => o.status === "pending");
   const pendingQuotes = quoteRows.filter(
@@ -42,7 +43,7 @@ function AdminOverview() {
     { label: "Orders", value: String(orderRows.length), tone: "admin-kpi--violet" },
     { label: "Pending orders", value: String(pendingOrders.length), tone: "admin-kpi--gold" },
     { label: "Quotes", value: String(quoteRows.length), tone: "admin-kpi--teal" },
-    { label: "Active products", value: String(activeProducts.length), tone: "admin-kpi--sky" },
+    { label: "Active products", value: catalogueReady ? String(activeProducts.length) : "—", tone: "admin-kpi--sky" },
     { label: "Accounts", value: String(profileRows.length), tone: "admin-kpi--sand" },
   ];
 
@@ -79,6 +80,18 @@ function AdminOverview() {
           </div>
         ))}
       </div>
+      {catalogue.error ? (
+        <AdminPanel className="shrink-0 px-5 py-4">
+          <p className="text-sm text-muted-foreground">Could not load catalogue counts. Please try again.</p>
+          <button
+            type="button"
+            className="mt-3 text-sm font-medium text-primary hover:underline"
+            onClick={() => void catalogue.refetch()}
+          >
+            Retry catalogue
+          </button>
+        </AdminPanel>
+      ) : null}
       {orders.isLoading || quotes.isLoading || profiles.isLoading || catalogue.isLoading || attention.length === 0 ? null : (
         <AdminPanel className="shrink-0">
           <div className="flex flex-col divide-y divide-border sm:flex-row sm:divide-x sm:divide-y-0">
