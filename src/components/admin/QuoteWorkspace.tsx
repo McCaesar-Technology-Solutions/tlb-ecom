@@ -79,28 +79,43 @@ export function QuoteWorkspace({ quotes }: { quotes: AdminQuote[] }) {
       {filtered.length === 0 ? (
         <AdminEmpty>No quotes match that search.</AdminEmpty>
       ) : (
-        <AdminTable>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Reference</TableHead>
-            <TableHead className="hidden md:table-cell">Created</TableHead>
-            <TableHead className="hidden sm:table-cell">Contact</TableHead>
-            <TableHead className="text-right">Items</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-center">Lines</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {paging.slice.map((quote) => (
-            <QuoteRow
-              key={quote.id}
-              quote={quote}
-              expanded={openId === quote.id}
-              onToggle={() => setOpenId((id) => (id === quote.id ? null : quote.id))}
-            />
-          ))}
-        </TableBody>
-        </AdminTable>
+        <>
+          <ul className="divide-y divide-border md:hidden">
+            {paging.slice.map((quote) => (
+              <li key={quote.id} className="px-4 py-4">
+                <QuoteMobileCard
+                  quote={quote}
+                  expanded={openId === quote.id}
+                  onToggle={() => setOpenId((id) => (id === quote.id ? null : quote.id))}
+                />
+              </li>
+            ))}
+          </ul>
+          <div className="hidden md:block">
+            <AdminTable>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Reference</TableHead>
+                  <TableHead className="hidden md:table-cell">Created</TableHead>
+                  <TableHead className="hidden sm:table-cell">Contact</TableHead>
+                  <TableHead className="text-right">Items</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-center">Lines</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {paging.slice.map((quote) => (
+                  <QuoteRow
+                    key={quote.id}
+                    quote={quote}
+                    expanded={openId === quote.id}
+                    onToggle={() => setOpenId((id) => (id === quote.id ? null : quote.id))}
+                  />
+                ))}
+              </TableBody>
+            </AdminTable>
+          </div>
+        </>
       )}
       {filtered.length === 0 ? null : (
         <AdminPagination
@@ -113,6 +128,113 @@ export function QuoteWorkspace({ quotes }: { quotes: AdminQuote[] }) {
         />
       )}
     </AdminPanel>
+  );
+}
+
+function QuoteStatusControl({
+  quote,
+  busy,
+  nextStatuses,
+  terminal,
+  onStatus,
+}: {
+  quote: AdminQuote;
+  busy: boolean;
+  nextStatuses: ReturnType<typeof allowedQuoteTransitions>;
+  terminal: boolean;
+  onStatus: (status: (typeof QUOTE_STATUSES)[number]) => void;
+}) {
+  if (terminal) {
+    return <StatusBadge tone={quoteStatusTone(quote.status)}>{quote.status}</StatusBadge>;
+  }
+  return (
+    <Select
+      value={quote.status}
+      onValueChange={(value) => onStatus(value as (typeof QUOTE_STATUSES)[number])}
+      disabled={busy || nextStatuses.length === 0}
+    >
+      <SelectTrigger className="h-11 min-h-11 w-full text-xs sm:w-36" aria-label={`Status for ${quote.reference}`}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={quote.status} className="capitalize">
+          {quote.status}
+        </SelectItem>
+        {nextStatuses.map((status) => (
+          <SelectItem key={status} value={status} className="capitalize">
+            {status}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function QuoteMobileCard({
+  quote,
+  expanded,
+  onToggle,
+}: {
+  quote: AdminQuote;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const nextStatuses = allowedQuoteTransitions(quote.status);
+  const terminal = isTerminalQuoteStatus(quote.status);
+
+  const saveStatus = async (status: (typeof QUOTE_STATUSES)[number]) => {
+    if (status === quote.status) return;
+    setBusy(true);
+    try {
+      await updateQuoteStatus({ data: { quoteId: quote.id, status } });
+      await queryClient.invalidateQueries({ queryKey: ["admin-quotes"] });
+      toast.success(`Quote ${quote.reference} updated`);
+    } catch (error) {
+      toast.error(mutationMessage(error, "Could not update quote status"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <article className="space-y-3">
+      <div className="flex items-start justify-between gap-3">
+        <AdminIdentity hint={quote.contact_name ?? undefined}>{quote.reference}</AdminIdentity>
+        <p className="shrink-0 text-xs text-muted-foreground tabular-nums">
+          {quote.quote_items.length} item{quote.quote_items.length === 1 ? "" : "s"}
+        </p>
+      </div>
+      <QuoteStatusControl
+        quote={quote}
+        busy={busy}
+        nextStatuses={nextStatuses}
+        terminal={terminal}
+        onStatus={(status) => void saveStatus(status)}
+      />
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11 min-h-11 w-full"
+        aria-expanded={expanded}
+        onClick={onToggle}
+      >
+        {expanded ? "Hide prices" : "Edit prices"}
+      </Button>
+      {expanded ? (
+        <ul className="space-y-2">
+          {quote.quote_items.map((item) => (
+            <QuoteItemPriceRow
+              key={item.id}
+              item={item}
+              quoteReference={quote.reference}
+              quoteStatus={quote.status}
+            />
+          ))}
+        </ul>
+      ) : null}
+    </article>
   );
 }
 
@@ -156,29 +278,13 @@ function QuoteRow({
         <TableCell className="hidden sm:table-cell">{quote.contact_name ?? "—"}</TableCell>
         <TableCell className="text-right tabular-nums">{quote.quote_items.length}</TableCell>
         <TableCell>
-          {terminal ? (
-            <StatusBadge tone={quoteStatusTone(quote.status)}>{quote.status}</StatusBadge>
-          ) : (
-            <Select
-              value={quote.status}
-              onValueChange={(value) => void saveStatus(value as (typeof QUOTE_STATUSES)[number])}
-              disabled={busy || nextStatuses.length === 0}
-            >
-              <SelectTrigger className="h-11 min-h-11 w-36 text-xs" aria-label={`Status for ${quote.reference}`}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={quote.status} className="capitalize">
-                  {quote.status}
-                </SelectItem>
-                {nextStatuses.map((status) => (
-                  <SelectItem key={status} value={status} className="capitalize">
-                    {status}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
+          <QuoteStatusControl
+            quote={quote}
+            busy={busy}
+            nextStatuses={nextStatuses}
+            terminal={terminal}
+            onStatus={(status) => void saveStatus(status)}
+          />
         </TableCell>
         <TableCell className="text-center">
           <AdminIconButton

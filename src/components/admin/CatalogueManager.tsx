@@ -72,7 +72,21 @@ export function ProductCatalogue({ canRestore }: { canRestore: boolean }) {
     return <AdminLoading label="Loading catalogue" />;
   }
   if (products.error || categories.error) {
-    return <p className="text-sm text-muted-foreground">Could not load the catalogue. Please try again.</p>;
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-muted-foreground">Could not load the catalogue. Please try again.</p>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            void products.refetch();
+            void categories.refetch();
+          }}
+        >
+          Retry
+        </Button>
+      </div>
+    );
   }
 
   return (
@@ -203,7 +217,14 @@ export function CategoryCatalogue() {
     return <AdminLoading label="Loading categories" />;
   }
   if (categories.error) {
-    return <p className="text-sm text-muted-foreground">Could not load the catalogue. Please try again.</p>;
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-muted-foreground">Could not load the catalogue. Please try again.</p>
+        <Button type="button" variant="outline" onClick={() => void categories.refetch()}>
+          Retry
+        </Button>
+      </div>
+    );
   }
 
   return (

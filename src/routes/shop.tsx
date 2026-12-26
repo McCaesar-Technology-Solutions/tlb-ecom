@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { isWildcardOnlySearch } from "@/lib/product-search";
 import { normalizeShopSort } from "@/lib/shop-search";
@@ -5,6 +6,7 @@ import { useCategories, useProducts } from "@/lib/queries/products";
 import { ProductCard } from "@/components/site/ProductCard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Select,
   SelectContent,
@@ -76,6 +78,13 @@ function Shop() {
 
   const setSearch = (next: Partial<ShopSearch>) =>
     navigate({ to: "/shop", search: { ...search, ...next } });
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterSummary = [
+    category?.name ?? (activeCategory === "all" ? "All categories" : "Category"),
+    search.inStock ? "In stock only" : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="container-page py-10">
@@ -121,69 +130,48 @@ function Shop() {
           </header>
 
           <div className="mt-8 grid gap-8 lg:grid-cols-[16rem_1fr]">
-            <aside className="space-y-6 lg:sticky lg:top-[calc(var(--site-header-height)+40px)] lg:max-h-[calc(100dvh-var(--site-header-height)-40px)] lg:self-start lg:overflow-y-auto">
-              <div>
-                <h2 className="font-display text-sm font-bold uppercase tracking-wide">Categories</h2>
-                <ul className="mt-3 space-y-1 text-sm">
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => setSearch({ category: undefined })}
-                      className={
-                        activeCategory === "all"
-                          ? "flex min-h-11 w-full items-center border-l-2 border-gold bg-primary-soft px-3 text-left font-semibold text-primary"
-                          : "flex min-h-11 w-full items-center px-3 text-left text-foreground hover:bg-muted hover:text-primary"
-                      }
-                    >
-                      All categories
-                    </button>
-                  </li>
-                  {categoriesLoading ? (
-                    <li className="text-sm text-muted-foreground">Loading…</li>
-                  ) : categoriesError ? (
-                    <li className="text-sm text-muted-foreground">Could not load categories.</li>
-                  ) : (categories ?? []).map((c) => (
-                    <li key={c.slug}>
-                      <button
-                        type="button"
-                        onClick={() => setSearch({ category: c.slug })}
-                        className={
-                          activeCategory === c.slug
-                            ? "flex min-h-11 w-full items-center border-l-2 border-gold bg-primary-soft px-3 text-left font-semibold text-primary"
-                            : "flex min-h-11 w-full items-center px-3 text-left text-foreground hover:bg-muted hover:text-primary"
-                        }
-                      >
-                        {c.name}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            <div className="lg:hidden">
+              <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
+                <CollapsibleTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 min-h-11 w-full justify-between rounded-md px-4"
+                    aria-expanded={filtersOpen}
+                  >
+                    <span>Filters</span>
+                    <span className="truncate text-xs font-medium text-muted-foreground">{filterSummary}</span>
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="mt-3 rounded-md border border-border p-4">
+                  <ShopFilters
+                    idPrefix="mobile"
+                    activeCategory={activeCategory}
+                    categories={categories}
+                    categoriesLoading={categoriesLoading}
+                    categoriesError={Boolean(categoriesError)}
+                    inStock={Boolean(search.inStock)}
+                    onCategory={(slug) => {
+                      setSearch({ category: slug });
+                      setFiltersOpen(false);
+                    }}
+                    onInStock={(checked) => setSearch({ inStock: checked ? true : undefined })}
+                  />
+                </CollapsibleContent>
+              </Collapsible>
+            </div>
 
-                <div>
-                  <h2 className="font-display text-sm font-bold uppercase tracking-wide">Availability</h2>
-                  <div className="mt-3 flex min-h-11 items-center gap-2 text-sm">
-                    <input
-                      id="filter-in-stock"
-                      type="checkbox"
-                      checked={Boolean(search.inStock)}
-                      onChange={(e) => setSearch({ inStock: e.target.checked ? true : undefined })}
-                    />
-                    <label htmlFor="filter-in-stock" className="cursor-pointer">
-                      In stock only
-                    </label>
-                  </div>
-                </div>
-
-              <div className="rounded-card bg-primary-soft p-4">
-                <p className="font-display text-sm font-bold">Need a quotation?</p>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  Add items to a quote request and our team will review quantities and provide pricing.
-                </p>
-                <Button asChild size="sm" className="mt-3 w-full bg-gold text-gold-foreground hover:bg-gold-hover">
-                  <Link to="/quote">Open quote request</Link>
-                </Button>
-              </div>
+            <aside className="hidden space-y-6 lg:sticky lg:top-[calc(var(--site-header-height)+40px)] lg:block lg:max-h-[calc(100dvh-var(--site-header-height)-40px)] lg:self-start lg:overflow-y-auto">
+              <ShopFilters
+                idPrefix="desktop"
+                activeCategory={activeCategory}
+                categories={categories}
+                categoriesLoading={categoriesLoading}
+                categoriesError={Boolean(categoriesError)}
+                inStock={Boolean(search.inStock)}
+                onCategory={(slug) => setSearch({ category: slug })}
+                onInStock={(checked) => setSearch({ inStock: checked ? true : undefined })}
+              />
             </aside>
 
             <section>
@@ -251,6 +239,96 @@ function Shop() {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+function ShopFilters({
+  idPrefix,
+  activeCategory,
+  categories,
+  categoriesLoading,
+  categoriesError,
+  inStock,
+  onCategory,
+  onInStock,
+}: {
+  idPrefix: string;
+  activeCategory: string;
+  categories: { slug: string; name: string }[] | undefined;
+  categoriesLoading: boolean;
+  categoriesError: boolean;
+  inStock: boolean;
+  onCategory: (slug: string | undefined) => void;
+  onInStock: (checked: boolean) => void;
+}) {
+  const stockId = idPrefix === "desktop" ? "filter-in-stock" : `${idPrefix}-filter-in-stock`;
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="font-display text-sm font-bold uppercase tracking-wide">Categories</h2>
+        <ul className="mt-3 space-y-1 text-sm">
+          <li>
+            <button
+              type="button"
+              onClick={() => onCategory(undefined)}
+              className={
+                activeCategory === "all"
+                  ? "flex min-h-11 w-full items-center border-l-2 border-gold bg-primary-soft px-3 text-left font-semibold text-primary"
+                  : "flex min-h-11 w-full items-center px-3 text-left text-foreground hover:bg-muted hover:text-primary"
+              }
+            >
+              All categories
+            </button>
+          </li>
+          {categoriesLoading ? (
+            <li className="text-sm text-muted-foreground">Loading…</li>
+          ) : categoriesError ? (
+            <li className="text-sm text-muted-foreground">Could not load categories.</li>
+          ) : (
+            (categories ?? []).map((c) => (
+              <li key={c.slug}>
+                <button
+                  type="button"
+                  onClick={() => onCategory(c.slug)}
+                  className={
+                    activeCategory === c.slug
+                      ? "flex min-h-11 w-full items-center border-l-2 border-gold bg-primary-soft px-3 text-left font-semibold text-primary"
+                      : "flex min-h-11 w-full items-center px-3 text-left text-foreground hover:bg-muted hover:text-primary"
+                  }
+                >
+                  {c.name}
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      </div>
+
+      <div>
+        <h2 className="font-display text-sm font-bold uppercase tracking-wide">Availability</h2>
+        <div className="mt-3 flex min-h-11 items-center gap-2 text-sm">
+          <input
+            id={stockId}
+            type="checkbox"
+            checked={inStock}
+            onChange={(e) => onInStock(e.target.checked)}
+          />
+          <label htmlFor={stockId} className="cursor-pointer">
+            In stock only
+          </label>
+        </div>
+      </div>
+
+      <div className="rounded-card bg-primary-soft p-4">
+        <p className="font-display text-sm font-bold">Need a quotation?</p>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+          Add items to a quote request and our team will review quantities and provide pricing.
+        </p>
+        <Button asChild size="sm" className="mt-3 w-full bg-gold text-gold-foreground hover:bg-gold-hover">
+          <Link to="/quote">Open quote request</Link>
+        </Button>
+      </div>
     </div>
   );
 }
