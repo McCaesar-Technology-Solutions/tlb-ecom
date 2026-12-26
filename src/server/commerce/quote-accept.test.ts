@@ -103,11 +103,13 @@ describe("customer accept server / UI contract", () => {
     assert.match(quotesOps, /existing\.user_id !== context\.userId/);
     assert.match(quotesOps, /assertValidQuoteTransition\(existing\.status, "accepted"\)/);
     assert.match(quotesOps, /rpc\("accept_quote"/);
+    assert.match(quotesOps, /rpc\("confirm_accepted_quote_order"/);
     assert.equal(quotesOps.includes("create_order_with_items"), false);
     assert.equal(quotesOps.includes("commerce_submissions"), false);
     assert.equal(quotesOps.includes("enqueueQuoteLifecycleFromTransition"), false);
     assert.match(accountUi, /acceptQuote/);
     assert.match(accountUi, /Accept quotation/);
+    assert.match(accountUi, /Review and confirm order/);
     assert.equal(accountUi.includes("accept_quote"), false);
     assert.equal(accountUi.includes("from(\"quotes\")"), false);
     assert.match(adminRoute, /not an order, payment, or\s+warehouse/);

@@ -157,8 +157,10 @@ describe("server function contract", () => {
     const quotes = readFileSync(resolve(root, "src/lib/quotes.ts"), "utf8");
     assert.match(orders, /requireSupabaseAuth/);
     assert.match(orders, /submissionNonce/);
-    assert.match(orders, /p_submission_nonce: data\.submissionNonce/);
+    assert.match(orders, /Direct checkout is disabled/);
     assert.match(orders, /data\.userId !== context\.userId/);
+    assert.match(quotes, /confirm_accepted_quote_order/);
+    assert.match(quotes, /p_submission_nonce: data\.submissionNonce/);
     assert.match(quotes, /requireSupabaseAuth/);
     assert.match(quotes, /p_submission_nonce: data\.submissionNonce/);
     assert.match(quotes, /context\.userId/);

@@ -1999,6 +1999,21 @@ export type Database = {
         Args: { p_quote_id: string }
         Returns: Json
       }
+      confirm_accepted_quote_order: {
+        Args: {
+          p_user_id: string
+          p_quote_id: string
+          p_shipping_name: string
+          p_shipping_email: string
+          p_shipping_phone: string
+          p_shipping_address: string
+          p_shipping_city: string
+          p_shipping_region: string
+          p_shipping_instructions: string
+          p_submission_nonce: string
+        }
+        Returns: Json
+      }
       cancel_order_and_restore_stock: {
         Args: { p_order_id: string; p_reason: string }
         Returns: Json

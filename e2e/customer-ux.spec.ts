@@ -64,18 +64,17 @@ test.describe("CP33 customer UX", () => {
       );
     });
     await page.goto("/checkout");
-    await expect(page.getByLabel("Contact name")).toHaveValue("Draft Person", { timeout: 15_000 });
-    await expect(page.getByLabel("Email")).toHaveValue("draft@example.test");
-    await expect(page.getByLabel("Phone")).toHaveValue("0244000000");
-    await expect(page.getByLabel("Delivery address")).toHaveValue("1 Draft Road");
+    await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Direct checkout is closed/i)).toBeVisible();
+    await expect(page.getByLabel("Contact name")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Place order" })).toHaveCount(0);
   });
 
   test("guest checkout and quote send a safe return path", async ({ page }) => {
     await seedCart(page);
     await page.goto("/checkout");
-    await expect(page.getByText("Sign in to complete your order.")).toBeVisible({ timeout: 15_000 });
-    await page.locator('a[href*="redirect=%2Fcheckout"]').first().click();
-    await expect(page).toHaveURL(/\/auth\?redirect=%2Fcheckout/);
+    await expect(page.getByText(/Direct checkout is closed/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("button", { name: "Place order" })).toHaveCount(0);
 
     await page.goto("/quote");
     await expect(page.getByText("Sign in to submit a quote request.")).toBeVisible({ timeout: 15_000 });
@@ -116,6 +115,7 @@ test.describe("CP33 customer UX", () => {
       await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
     });
     await page.goto("/auth");
+    await waitHydrated(page, "#si-email");
     await page.getByRole("button", { name: "Forgot password?" }).click();
     await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
     await page.getByLabel("Email").fill("nobody@example.test");

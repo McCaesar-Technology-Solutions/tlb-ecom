@@ -23,7 +23,7 @@ test.describe("authenticated account", () => {
     await page.getByRole("link", { name: "My experiments" }).click();
     await expect(page).toHaveURL(/\/experiments/);
     await page.goto("/account");
-    const name = page.getByLabel("Full name");
+    const name = page.locator("#profile-full-name");
     await expect(name).toBeVisible();
     await expect(name).not.toHaveValue("");
     await expect(page.getByText(/Individual — |Institutional — /)).toBeVisible();
@@ -68,19 +68,64 @@ test.describe("authenticated account", () => {
     await expect(page.getByRole("heading", { name: "Checkout" })).toHaveCount(0);
     const updated = quotesPanel.locator("article").filter({ hasText: reference });
     await expect(updated.getByText("Accepted", { exact: true })).toBeVisible();
-    await expect(updated.getByText(/does not create an order/i)).toBeVisible();
+    await expect(updated.getByText(/does not create an order/i).first()).toBeVisible();
+    await expect(updated.getByRole("link", { name: "Review and confirm order" })).toBeVisible();
     await expect(updated.getByRole("link", { name: "Contact TLB" })).toBeVisible();
     await expect(updated.getByRole("button", { name: "Accept quotation" })).toHaveCount(0);
+  });
+
+  test("customer can review and confirm an accepted quotation into one order", async ({ page }) => {
+    await page.goto("/account");
+    await page.getByRole("tab", { name: "Quote requests" }).click();
+    const quotesPanel = page.getByRole("tabpanel", { name: "Quote requests" });
+    const card = quotesPanel
+      .locator("article")
+      .filter({ has: page.getByRole("link", { name: "Review and confirm order" }) })
+      .first();
+    if ((await card.count()) === 0) {
+      test.skip(true, "No accepted quotation is available for order confirmation");
+    }
+
+    const quoteReference = (await card.locator("h3").innerText()).trim();
+    await card.getByRole("link", { name: "Review and confirm order" }).click();
+    await expect(page.getByRole("heading", { name: "Review and confirm order" })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByRole("heading", { name: `Accepted quotation ${quoteReference}` })).toBeVisible();
+    await expect(page.getByText(/Quoted total/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Confirm order" })).toBeVisible();
+
+    await page.getByLabel("Delivery address").fill("12 Isolated Test Street");
+    await page.getByLabel("City / town").fill("Accra");
+    await page.getByLabel("Region").selectOption("Greater Accra");
+    await page.getByRole("button", { name: "Confirm order" }).click();
+
+    await expect(page.getByRole("heading", { name: /^Order TLB-/ })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/Fulfillment is pending TLB confirmation/).first()).toBeVisible();
+    const orderHeading = (await page.getByRole("heading", { name: /^Order TLB-/ }).innerText()).trim();
+    const orderReference = orderHeading.replace(/^Order\s+/, "");
+    await page.getByRole("link", { name: "Track order" }).click();
+    await expect(page).toHaveURL(new RegExp(`/account\\?tab=orders&ref=${orderReference}`));
+    await expect(page.getByRole("tab", { name: "Orders" })).toHaveAttribute("data-state", "active");
+
+    await page.goto("/account");
+    await page.getByRole("tab", { name: "Quote requests" }).click();
+    const confirmedCard = page
+      .getByRole("tabpanel", { name: "Quote requests" })
+      .locator("article")
+      .filter({ hasText: quoteReference });
+    await expect(confirmedCard.getByText(new RegExp(`Order ${orderReference}`))).toBeVisible();
+    await expect(confirmedCard.getByRole("link", { name: "Review and confirm order" })).toHaveCount(0);
   });
 
   test("customer can save allowed profile fields and they persist after reload", async ({ page }) => {
     await page.goto("/account");
     await expect(page.getByRole("heading", { name: "Profile details" })).toBeVisible({ timeout: 15_000 });
 
-    const name = page.getByLabel("Full name");
-    const phone = page.getByLabel("Phone");
-    const instName = page.getByLabel("Institution name");
-    const instType = page.getByLabel("Institution type");
+    const name = page.locator("#profile-full-name");
+    const phone = page.locator("#profile-phone");
+    const instName = page.locator("#profile-institution-name");
+    const instType = page.locator("#profile-institution-type");
 
     const original = {
       fullName: await name.inputValue(),
@@ -98,14 +143,14 @@ test.describe("authenticated account", () => {
 
       await page.reload();
       await expect(page.getByRole("heading", { name: "Profile details" })).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByLabel("Full name")).toHaveValue(new RegExp(marker));
+      await expect(page.locator("#profile-full-name")).toHaveValue(new RegExp(marker));
     } finally {
       await page.goto("/account");
       await expect(page.getByRole("heading", { name: "Profile details" })).toBeVisible({ timeout: 15_000 });
-      await page.getByLabel("Full name").fill(original.fullName || "E2E Customer");
-      await page.getByLabel("Phone").fill(original.phone);
-      await page.getByLabel("Institution name").fill(original.institutionName);
-      await page.getByLabel("Institution type").fill(original.institutionType);
+      await page.locator("#profile-full-name").fill(original.fullName || "E2E Customer");
+      await page.locator("#profile-phone").fill(original.phone);
+      await page.locator("#profile-institution-name").fill(original.institutionName);
+      await page.locator("#profile-institution-type").fill(original.institutionType);
       await page.getByRole("button", { name: "Save profile" }).click();
       await expect(page.getByText("Profile saved")).toBeVisible();
     }
@@ -247,12 +292,13 @@ test.describe("authenticated account", () => {
     });
     await page.goto("/account");
     await expect(page.getByRole("heading", { name: "Profile details" })).toBeVisible({ timeout: 15_000 });
-    const fullName = await page.getByLabel("Full name").inputValue();
-    const phone = await page.getByLabel("Phone").inputValue();
+    const fullName = await page.locator("#profile-full-name").inputValue();
+    const phone = await page.locator("#profile-phone").inputValue();
     await page.goto("/checkout");
-    await expect(page.getByLabel("Email")).not.toHaveValue("", { timeout: 15_000 });
-    if (fullName) await expect(page.getByLabel("Contact name")).toHaveValue(fullName);
-    if (phone) await expect(page.getByLabel("Phone")).toHaveValue(phone);
+    await expect(page.getByText(/Direct checkout is closed/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("button", { name: "Place order" })).toHaveCount(0);
+    expect(fullName.length).toBeGreaterThan(0);
+    expect(phone.length).toBeGreaterThanOrEqual(0);
   });
 
   test("safe redirect returns to checkout and quote; unsafe redirect stays internal", async ({ page }) => {

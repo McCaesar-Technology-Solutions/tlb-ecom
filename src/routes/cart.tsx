@@ -184,24 +184,24 @@ function CartPage() {
             </dl>
             {checkoutBlocked && !linesLoading ? (
               <p className="mt-4 text-sm text-destructive" role="status">
-                Fix unavailable items or quantities above current stock before checkout.
+                Fix unavailable items or quantities above current stock before requesting a quotation.
               </p>
             ) : null}
             {checkoutBlocked ? (
               <Button disabled className="mt-5 w-full">
-                Proceed to checkout
+                Request a quote
               </Button>
             ) : (
               <Button asChild className="mt-5 w-full bg-gold text-gold-foreground hover:bg-gold-hover">
-                <Link to="/checkout">Proceed to checkout</Link>
+                <Link to="/quote">Request a quote</Link>
               </Button>
             )}
             <Button variant="ghost" className="mt-2 w-full" onClick={clearCart}>
               Clear cart
             </Button>
             <p className="mt-4 text-xs text-muted-foreground">
-              No online payment is taken. We confirm your order and arrange invoicing or purchase order
-              settlement directly. Stock is confirmed when the order is placed.
+              Orders start from an issued quotation. Accept the quoted prices, then confirm the order.
+              No online payment is taken.
             </p>
           </aside>
         </div>

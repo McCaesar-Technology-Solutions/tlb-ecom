@@ -28,9 +28,9 @@ describe("customer account commerce query scoping", () => {
       accountQueries.indexOf("const readAccountQuotes"),
       accountQueries.indexOf("export function useAccountProfile"),
     );
-    assert.equal((quoteHandlers.match(/middleware\(\[requireSupabaseAuth\]\)/g) ?? []).length, 2);
-    assert.equal((quoteHandlers.match(/data\.expectedUserId !== context\.userId/g) ?? []).length, 2);
-    assert.ok((quoteHandlers.match(/\.eq\("user_id", context\.userId\)/g) ?? []).length >= 2);
+    assert.equal((quoteHandlers.match(/middleware\(\[requireSupabaseAuth\]\)/g) ?? []).length, 3);
+    assert.equal((quoteHandlers.match(/data\.expectedUserId !== context\.userId/g) ?? []).length, 3);
+    assert.ok((quoteHandlers.match(/\.eq\("user_id", context\.userId\)/g) ?? []).length >= 3);
     assert.match(quoteHandlers, /\.eq\("reference", data\.reference\)/);
     assert.match(quoteHandlers, /projectCustomerQuote\(/);
     assert.match(quoteHandlers, /supabaseAdmin/);
@@ -38,6 +38,7 @@ describe("customer account commerce query scoping", () => {
     assert.match(accountQueries, /export async function fetchAccountQuotes\(userId: string\)/);
     assert.match(accountQueries, /readAccountQuotes\(\{ data: \{ expectedUserId: userId \} \}\)/);
     assert.match(accountQueries, /readOwnedQuote\(\{ data: \{ reference, expectedUserId: userId \} \}\)/);
+    assert.match(accountQueries, /readOwnedQuoteById\(\{ data: \{ quoteId, expectedUserId: userId \} \}\)/);
   });
 
   test("confirmation CTAs use account history search", () => {
@@ -51,7 +52,7 @@ describe("customer account commerce query scoping", () => {
 
   test("privileged quote reads only import the server client dynamically in handlers", () => {
     assert.equal(accountQueries.includes("SUPABASE_SERVICE_ROLE_KEY"), false);
-    assert.equal((accountQueries.match(/await import\("@\/integrations\/supabase\/client\.server"\)/g) ?? []).length, 2);
+    assert.equal((accountQueries.match(/await import\("@\/integrations\/supabase\/client\.server"\)/g) ?? []).length, 3);
     assert.doesNotMatch(accountQueries, /import \{ supabaseAdmin \} from/);
     const orderReads = accountQueries.slice(
       accountQueries.indexOf("export async function fetchAccountOrders"),

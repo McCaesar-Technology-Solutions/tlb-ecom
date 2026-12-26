@@ -33,6 +33,7 @@ describe("account status copy", () => {
     assert.match(quoteStatusExplanation("reviewed") ?? "", /reviewing/i);
     assert.match(quoteStatusExplanation("quoted") ?? "", /not an invoice/i);
     assert.match(quoteStatusExplanation("accepted") ?? "", /does not create an order/i);
+    assert.match(quoteStatusExplanation("accepted") ?? "", /confirm the order/i);
     assert.match(quoteStatusExplanation("declined") ?? "", /declined/i);
   });
 });

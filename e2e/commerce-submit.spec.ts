@@ -17,39 +17,9 @@ test.describe("commerce submit idempotency", () => {
     await seedCart(page);
     await page.goto("/checkout");
     await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible({ timeout: 15_000 });
-
-    await page.getByLabel("Contact name").fill("E2E Checkout");
-    await page.getByLabel("Email").fill("e2e-checkout@example.test");
-    await page.getByLabel("Phone").fill("+233000000000");
-    await page.getByLabel("Delivery address").fill("1 Test Road");
-    await page.getByLabel("City / town").fill("Accra");
-
-    const submit = page.getByRole("button", { name: "Place order" });
-    await expect(submit).toBeEnabled({ timeout: 15_000 });
-    await submit.click();
-    await submit.click({ force: true, timeout: 1_000 }).catch(() => undefined);
-
-    const confirmed = page.locator("h1").filter({ hasText: "Order received" });
-    const failed = page.getByRole("alert").filter({ hasText: "Your order was not placed" });
-    await Promise.race([
-      confirmed.waitFor({ state: "attached", timeout: 90_000 }),
-      failed.waitFor({ state: "attached", timeout: 90_000 }),
-    ]);
-
-    if (await confirmed.count()) {
-      await expect(page).toHaveURL(/\/checkout\/confirmed\?ref=TLB-/);
-      await expect(page.getByText(/Keep this reference/i)).toBeVisible();
-      await expect(page.getByText(/No payment was taken/i)).toBeVisible();
-      const nonce = await page.evaluate(() => window.localStorage.getItem("tlb-order-submission-nonce"));
-      expect(nonce).toBeNull();
-      const confirmationUrl = page.url();
-      await page.reload();
-      await expect(page).toHaveURL(confirmationUrl);
-      await expect(page.getByRole("heading", { name: "Order received" })).toBeVisible();
-      await expect(page.getByText(/Keep this reference/i)).toBeVisible();
-      await page.goto("/cart");
-      await expect(page.getByText("Your cart is empty")).toBeVisible();
-    }
+    await expect(page.getByText(/Direct checkout is closed/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Place order" })).toHaveCount(0);
+    await expect(page.locator("#main-content").getByRole("link", { name: "Request a quote" })).toBeVisible();
   });
 
   test("quote duplicate-submit shows one confirmation", async ({ page }) => {

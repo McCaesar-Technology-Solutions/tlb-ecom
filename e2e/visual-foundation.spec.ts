@@ -12,6 +12,6 @@ test.describe("CP36 visual foundation", () => {
 
     const header = page.locator("header");
     await expect(header.getByRole("link", { name: /^Cart/ })).toBeVisible();
-    await expect(header.getByRole("link", { name: /^Quote/ })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Request a quote" }).first()).toBeVisible();
   });
 });

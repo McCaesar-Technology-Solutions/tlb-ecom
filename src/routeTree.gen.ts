@@ -36,6 +36,7 @@ import { Route as AuthenticatedAdminOrdersRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminProductsRouteImport } from './routes/_authenticated/admin/products'
 import { Route as AuthenticatedAdminQuotesRouteImport } from './routes/_authenticated/admin/quotes'
 import { Route as ApiCronTransactionalEmailRouteImport } from './routes/api/cron/transactional-email'
+import { Route as AuthenticatedAccountQuotesQuoteIdOrderRouteImport } from './routes/_authenticated/account.quotes.$quoteId.order'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -179,6 +180,12 @@ const ApiCronTransactionalEmailRoute =
     path: '/api/cron/transactional-email',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AuthenticatedAccountQuotesQuoteIdOrderRoute =
+  AuthenticatedAccountQuotesQuoteIdOrderRouteImport.update({
+    id: '/quotes/$quoteId/order',
+    path: '/quotes/$quoteId/order',
+    getParentRoute: () => AuthenticatedAccountRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -207,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/admin/quotes': typeof AuthenticatedAdminQuotesRoute
   '/api/cron/transactional-email': typeof ApiCronTransactionalEmailRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/account/quotes/$quoteId/order': typeof AuthenticatedAccountQuotesQuoteIdOrderRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -232,6 +240,7 @@ export interface FileRoutesByTo {
   '/admin/quotes': typeof AuthenticatedAdminQuotesRoute
   '/api/cron/transactional-email': typeof ApiCronTransactionalEmailRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/account/quotes/$quoteId/order': typeof AuthenticatedAccountQuotesQuoteIdOrderRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -262,6 +271,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/quotes': typeof AuthenticatedAdminQuotesRoute
   '/api/cron/transactional-email': typeof ApiCronTransactionalEmailRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/_authenticated/account/quotes/$quoteId/order': typeof AuthenticatedAccountQuotesQuoteIdOrderRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -292,6 +302,7 @@ export interface FileRouteTypes {
     | '/admin/quotes'
     | '/api/cron/transactional-email'
     | '/admin/'
+    | '/account/quotes/$quoteId/order'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -317,6 +328,7 @@ export interface FileRouteTypes {
     | '/admin/quotes'
     | '/api/cron/transactional-email'
     | '/admin'
+    | '/account/quotes/$quoteId/order'
   id:
     | '__root__'
     | '/'
@@ -346,6 +358,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/quotes'
     | '/api/cron/transactional-email'
     | '/_authenticated/admin/'
+    | '/_authenticated/account/quotes/$quoteId/order'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -554,6 +567,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronTransactionalEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/account/quotes/$quoteId/order': {
+      id: '/_authenticated/account/quotes/$quoteId/order'
+      path: '/quotes/$quoteId/order'
+      fullPath: '/account/quotes/$quoteId/order'
+      preLoaderRoute: typeof AuthenticatedAccountQuotesQuoteIdOrderRouteImport
+      parentRoute: typeof AuthenticatedAccountRoute
+    }
   }
 }
 
@@ -583,11 +603,14 @@ const AuthenticatedAdminRouteRouteWithChildren =
 
 interface AuthenticatedAccountRouteChildren {
   AuthenticatedAccountNotificationsRoute: typeof AuthenticatedAccountNotificationsRoute
+  AuthenticatedAccountQuotesQuoteIdOrderRoute: typeof AuthenticatedAccountQuotesQuoteIdOrderRoute
 }
 
 const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
   AuthenticatedAccountNotificationsRoute:
     AuthenticatedAccountNotificationsRoute,
+  AuthenticatedAccountQuotesQuoteIdOrderRoute:
+    AuthenticatedAccountQuotesQuoteIdOrderRoute,
 }
 
 const AuthenticatedAccountRouteWithChildren =

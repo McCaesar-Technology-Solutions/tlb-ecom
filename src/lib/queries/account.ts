@@ -26,6 +26,7 @@ const QUOTE_ITEM_COLUMNS = "id, quote_id, product_name, quantity, quoted_price" 
 
 const accountIdentity = z.object({ expectedUserId: z.string().uuid() });
 const ownedReference = accountIdentity.extend({ reference: z.string().trim().min(1).max(80) });
+const ownedQuoteId = accountIdentity.extend({ quoteId: z.string().uuid() });
 
 export type AccountProfile = Pick<
   Tables<"profiles">,
@@ -303,11 +304,26 @@ const readAccountQuotes = createServerFn({ method: "POST" })
       itemsByQuote.set(item.quote_id, list);
     }
 
+    const acceptedIds = quotes.filter((quote) => quote.status === "accepted").map((quote) => quote.id);
+    const orderRefByQuote = new Map<string, string>();
+    if (acceptedIds.length) {
+      const { data: linkedOrders, error: linkedError } = await supabaseAdmin
+        .from("orders")
+        .select("reference, source_quote_id")
+        .eq("user_id", context.userId)
+        .in("source_quote_id", acceptedIds);
+      if (linkedError) throw new Error("Could not load quote requests");
+      for (const order of linkedOrders ?? []) {
+        if (order.source_quote_id) orderRefByQuote.set(order.source_quote_id, order.reference);
+      }
+    }
+
     return quotes.map((quote) =>
       projectCustomerQuote(
         {
           ...quote,
           quote_items: itemsByQuote.get(quote.id) ?? [],
+          linked_order_reference: orderRefByQuote.get(quote.id) ?? null,
         },
         context.userId,
       ),
@@ -335,6 +351,17 @@ const readOwnedQuote = createServerFn({ method: "POST" })
       .eq("quote_id", quote.id);
     if (itemError) throw new Error("Could not load this quote request");
 
+    let linkedOrderReference: string | null = null;
+    if (quote.status === "accepted") {
+      const { data: linkedOrder } = await supabaseAdmin
+        .from("orders")
+        .select("reference")
+        .eq("user_id", context.userId)
+        .eq("source_quote_id", quote.id)
+        .maybeSingle();
+      linkedOrderReference = linkedOrder?.reference ?? null;
+    }
+
     return projectCustomerQuote(
       {
         ...quote,
@@ -344,6 +371,7 @@ const readOwnedQuote = createServerFn({ method: "POST" })
           quantity: item.quantity,
           quoted_price: item.quoted_price,
         })),
+        linked_order_reference: linkedOrderReference,
       },
       context.userId,
     );
@@ -358,6 +386,60 @@ export async function fetchOwnedQuoteByReference(
   userId: string,
 ): Promise<AccountQuote | null> {
   return readOwnedQuote({ data: { reference, expectedUserId: userId } });
+}
+
+const readOwnedQuoteById = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: unknown) => ownedQuoteId.parse(data))
+  .handler(async ({ data, context }): Promise<AccountQuote | null> => {
+    if (data.expectedUserId !== context.userId) throw new Error("Unauthorized");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: quote, error } = await supabaseAdmin
+      .from("quotes")
+      .select(QUOTE_COLUMNS)
+      .eq("user_id", context.userId)
+      .eq("id", data.quoteId)
+      .maybeSingle();
+    if (error) throw new Error("Could not load this quote request");
+    if (!quote) return null;
+
+    const { data: items, error: itemError } = await supabaseAdmin
+      .from("quote_items")
+      .select(QUOTE_ITEM_COLUMNS)
+      .eq("quote_id", quote.id);
+    if (itemError) throw new Error("Could not load this quote request");
+
+    let linkedOrderReference: string | null = null;
+    if (quote.status === "accepted") {
+      const { data: linkedOrder } = await supabaseAdmin
+        .from("orders")
+        .select("reference")
+        .eq("user_id", context.userId)
+        .eq("source_quote_id", quote.id)
+        .maybeSingle();
+      linkedOrderReference = linkedOrder?.reference ?? null;
+    }
+
+    return projectCustomerQuote(
+      {
+        ...quote,
+        quote_items: (items ?? []).map((item) => ({
+          id: item.id,
+          product_name: item.product_name,
+          quantity: item.quantity,
+          quoted_price: item.quoted_price,
+        })),
+        linked_order_reference: linkedOrderReference,
+      },
+      context.userId,
+    );
+  });
+
+export async function fetchOwnedQuoteById(
+  quoteId: string,
+  userId: string,
+): Promise<AccountQuote | null> {
+  return readOwnedQuoteById({ data: { quoteId, expectedUserId: userId } });
 }
 
 export function useAccountProfile(userId: string | undefined) {

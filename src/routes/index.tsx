@@ -91,7 +91,7 @@ function Home() {
           <ol className="mt-8 grid list-none gap-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-stretch">
             {[
               { step: "1", title: "Browse the catalogue", text: "Find chemicals, glassware, equipment and consumables.", icon: Search },
-              { step: "2", title: "Order or request a quote", text: "Place an order from your cart, or send a quote list for our team to price.", icon: ShoppingCart },
+              { step: "2", title: "Request a quote", text: "Send a quote list for our team to price, then accept and confirm the order.", icon: ShoppingCart },
               { step: "3", title: "We confirm offline", text: "Availability, delivery and invoicing are arranged with TLB after we receive your request.", icon: Truck },
             ].map((item, index) => (
               <Fragment key={item.step}>

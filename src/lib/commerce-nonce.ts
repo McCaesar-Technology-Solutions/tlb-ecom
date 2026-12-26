@@ -3,11 +3,14 @@ const UUID_RE =
 
 export const ORDER_SUBMISSION_NONCE_KEY = "tlb-order-submission-nonce";
 export const QUOTE_SUBMISSION_NONCE_KEY = "tlb-quote-submission-nonce";
+export const QUOTE_ORDER_SUBMISSION_NONCE_KEY = "tlb-quote-order-submission-nonce";
 
-export type CommerceSubmissionOperation = "order" | "quote";
+export type CommerceSubmissionOperation = "order" | "quote" | "quote_order";
 
 function storageKey(operation: CommerceSubmissionOperation) {
-  return operation === "order" ? ORDER_SUBMISSION_NONCE_KEY : QUOTE_SUBMISSION_NONCE_KEY;
+  if (operation === "order") return ORDER_SUBMISSION_NONCE_KEY;
+  if (operation === "quote_order") return QUOTE_ORDER_SUBMISSION_NONCE_KEY;
+  return QUOTE_SUBMISSION_NONCE_KEY;
 }
 
 export function isSubmissionNonce(value: string): boolean {
