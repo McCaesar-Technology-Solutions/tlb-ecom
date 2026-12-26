@@ -10,7 +10,9 @@ test.describe("in-app notifications", () => {
 
   test("authenticated customer sees the notification bell", async ({ page }) => {
     await page.goto("/account");
-    await expect(page.getByRole("button", { name: /Notifications/ })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Notifications/ }).or(page.getByRole("link", { name: "Notifications" })),
+    ).toBeVisible();
   });
 
   test("empty or seeded notification UI, unread count, open, and mark read", async ({ page }) => {
@@ -21,10 +23,9 @@ test.describe("in-app notifications", () => {
     const seeded = await seedCustomerNotifications(userId!);
     test.skip(!seeded?.length, "customer_notifications table is not available on this database");
 
-    await page.goto("/account");
-    await page.getByRole("button", { name: /Notifications/ }).click();
-    await expect(page.getByRole("button", { name: /E2E order received/ })).toBeVisible({ timeout: 15_000 });
-    await page.getByRole("button", { name: /E2E order received/ }).click();
+    await page.goto("/account/notifications");
+    await expect(page.getByRole("heading", { name: "E2E order received" })).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("article").filter({ hasText: "E2E order received" }).getByRole("link", { name: "Open" }).click();
     await expect(page).toHaveURL(/\/account/);
     await expect(page.getByRole("tab", { name: "Orders" })).toHaveAttribute("data-state", "active");
 

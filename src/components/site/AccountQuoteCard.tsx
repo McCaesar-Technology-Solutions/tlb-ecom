@@ -51,7 +51,7 @@ export function AccountQuoteCard({
       await acceptQuote({ data: { quoteId: quote.id } });
       await queryClient.invalidateQueries({ queryKey: ["account-quotes"] });
       toast.success(`Quotation ${quote.reference} accepted`, {
-        description: "Acceptance does not create an order. Contact TLB for the next business step.",
+        description: "Acceptance does not create an order. Review and confirm the order when you are ready.",
       });
     } catch (error) {
       const message = error instanceof Error && error.message ? error.message : "Could not accept quotation";
@@ -125,25 +125,43 @@ export function AccountQuoteCard({
       {explanation ? <p className="mt-2 text-xs text-muted-foreground">{explanation}</p> : null}
       {quote.status === "accepted" ? (
         <div className="mt-3 space-y-2 rounded-card bg-secondary/40 p-3">
-          <p className="text-xs text-muted-foreground">
-            This quotation has been accepted. Acceptance does not create an order or reserve stock. Contact
-            TLB for the next business step.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild size="sm" variant="outline" className="min-h-11">
-              <Link to="/contact">Contact TLB</Link>
-            </Button>
-            <Button asChild size="sm" variant="ghost" className="min-h-11">
-              <Link to="/account">View account</Link>
-            </Button>
-          </div>
+          {quote.linked_order_reference ? (
+            <>
+              <p className="text-xs text-muted-foreground">
+                Order {quote.linked_order_reference} was created from this accepted quotation. Fulfillment
+                is pending TLB confirmation.
+              </p>
+              <Button asChild size="sm" className="min-h-11">
+                <Link to="/account" search={{ tab: "orders", ref: quote.linked_order_reference }}>
+                  Track order
+                </Link>
+              </Button>
+            </>
+          ) : (
+            <>
+              <p className="text-xs text-muted-foreground">
+                This quotation has been accepted. Acceptance does not create an order or reserve stock.
+                Review the accepted prices and confirm the order to continue.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild size="sm" className="min-h-11">
+                  <Link to="/account/quotes/$quoteId/order" params={{ quoteId: quote.id }}>
+                    Review and confirm order
+                  </Link>
+                </Button>
+                <Button asChild size="sm" variant="outline" className="min-h-11">
+                  <Link to="/contact">Contact TLB</Link>
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       ) : null}
       {canAccept ? (
         <div className="mt-3 space-y-2 rounded-card bg-secondary/40 p-3">
           <p className="text-xs text-muted-foreground">
             Accepting confirms that you agree to the quoted prices. It does not create an order or process
-            payment.
+            payment. You will review and confirm the order in the next step.
           </p>
           <Button type="button" size="sm" className="min-h-11" disabled={busy} onClick={() => void accept()}>
             {busy ? "Accepting…" : "Accept quotation"}

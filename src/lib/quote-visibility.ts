@@ -15,6 +15,7 @@ export type AccountQuote = Pick<
   | "institution"
 > & {
   quote_items: AccountQuoteItem[];
+  linked_order_reference?: string | null;
 };
 
 type QuoteReadRow = AccountQuote & {
@@ -46,5 +47,6 @@ export function projectCustomerQuote(row: QuoteReadRow, authenticatedUserId: str
       quantity: item.quantity,
       quoted_price: pricingReleased ? item.quoted_price : null,
     })),
+    linked_order_reference: row.linked_order_reference ?? null,
   };
 }

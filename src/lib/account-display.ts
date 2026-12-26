@@ -107,7 +107,7 @@ export function quoteStatusExplanation(status: Enums<"quote_status">) {
     case "quoted":
       return "Quoted prices are ready for your review. This is an estimate, not an invoice.";
     case "accepted":
-      return "You have accepted these quoted prices. Acceptance does not create an order.";
+      return "You have accepted these quoted prices. Confirm the order when you are ready. Acceptance alone does not create an order.";
     case "declined":
       return "This quotation was declined.";
     default:

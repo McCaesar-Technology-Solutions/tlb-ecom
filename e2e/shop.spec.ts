@@ -196,7 +196,7 @@ test.describe("cart honesty", () => {
     await page.goto("/cart");
     await expect(page.getByRole("heading", { name: "Your cart" })).toBeVisible();
     await expect(page.getByText(/no longer available/i)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Proceed to checkout" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Request a quote" })).toBeDisabled();
     await page.getByRole("button", { name: "Remove" }).click();
     await expect(page.getByText("Your cart is empty")).toBeVisible();
   });
@@ -234,11 +234,10 @@ test.describe("cart honesty", () => {
       );
     });
     await page.goto("/checkout");
-    await expect(page.getByRole("link", { name: /Methanol/i }).or(page.getByText(/Methanol/i)).first()).toBeVisible({
-      timeout: 15_000,
-    });
-    await expect(page.getByRole("button", { name: "Place order" })).toBeDisabled();
-    await expect(page.getByRole("main").getByRole("link", { name: "Sign in" }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Direct checkout is closed/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Place order" })).toHaveCount(0);
+    await expect(page.locator("#main-content").getByRole("link", { name: "Request a quote" })).toBeVisible();
   });
 
   test("guest quote submit stays disabled", async ({ page }) => {
@@ -262,12 +261,9 @@ test.describe("cart honesty", () => {
       );
     });
     await page.goto("/checkout");
-    await expect(page.getByText("This product is no longer available. Remove it before placing the order.")).toBeVisible({
-      timeout: 15_000,
-    });
-    await expect(page.getByRole("button", { name: "Place order" })).toBeDisabled();
-    await page.getByRole("button", { name: "Remove" }).click();
-    await expect(page.getByRole("heading", { name: "Nothing to check out" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Direct checkout is closed/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Place order" })).toHaveCount(0);
   });
 
   test("clearing a quantity does not remove the cart or quote line", async ({ page }) => {
@@ -351,7 +347,7 @@ test.describe("mobile catalogue", () => {
     await expect(page.getByRole("heading", { name: "Your cart" })).toBeVisible();
     await expect(page.getByLabel(/Quantity for/i)).toBeVisible({ timeout: 15_000 });
     await expect(
-      page.getByRole("link", { name: "Proceed to checkout" }).or(page.getByRole("button", { name: "Proceed to checkout" })),
+      page.locator("#main-content").getByRole("link", { name: "Request a quote" }),
     ).toBeVisible();
   });
 });

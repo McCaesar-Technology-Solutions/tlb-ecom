@@ -154,16 +154,15 @@ describe("client / security contract", () => {
     const quotes = readFileSync(resolve(root, "src/lib/quotes.ts"), "utf8");
 
     assert.match(orders, /requireSupabaseAuth/);
-    assert.match(orders, /create_order_with_items/);
-    assert.match(orders, /p_submission_nonce: data\.submissionNonce/);
-    assert.match(orders, /enqueueOrderCreatedFromRecord/);
-    assert.match(orders, /createOrderCreatedNotification/);
-    assert.match(orders, /channel: "transactional-email"/);
-    assert.match(orders, /channel: "customer-notifications"/);
+    assert.match(orders, /Direct checkout is disabled/);
+    assert.equal(orders.includes("create_order_with_items"), false);
+    assert.match(quotes, /confirm_accepted_quote_order/);
+    assert.match(quotes, /enqueueOrderCreatedFromRecord/);
+    assert.match(quotes, /createOrderCreatedNotification/);
     assert.match(quotes, /channel: "transactional-email"/);
     assert.match(quotes, /channel: "customer-notifications"/);
-    assert.match(orders, /notifyAfterCommerceCommit/);
-    assert.match(orders, /shippingEmail: order\?\.shipping_email/);
+    assert.match(quotes, /notifyAfterCommerceCommit/);
+    assert.match(quotes, /shippingEmail: orderRow\?\.shipping_email/);
     assert.match(quotes, /requireSupabaseAuth/);
     assert.match(quotes, /create_quote_with_items/);
     assert.match(quotes, /p_submission_nonce: data\.submissionNonce/);

@@ -47,7 +47,8 @@ describe("mapOrderError", () => {
     assert.doesNotMatch(checkout, /needs to be retried/);
     assert.doesNotMatch(confirmed, /needs to be retried/);
     assert.doesNotMatch(quoteConfirmed, /needs to be retried/);
-    assert.match(checkout, /product_id: p\.productId, quantity: l\.qty/);
+    assert.match(checkout, /Direct checkout is closed/);
+    assert.doesNotMatch(checkout, /Place order/);
     const quoteForm = readFileSync(resolve(here, "../routes/quote.index.tsx"), "utf8");
     assert.match(quoteForm, /product_id: p\.productId, quantity: l\.qty/);
     assert.doesNotMatch(quoteForm, /quoted_price/);
