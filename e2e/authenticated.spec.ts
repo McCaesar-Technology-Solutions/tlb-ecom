@@ -75,9 +75,12 @@ test.describe("authenticated account", () => {
   });
 
   test("customer can review and confirm an accepted quotation into one order", async ({ page }) => {
+    test.setTimeout(90_000);
     await page.goto("/account");
+    await expect(page.getByRole("heading", { name: "Account dashboard" })).toBeVisible({ timeout: 15_000 });
     await page.getByRole("tab", { name: "Quote requests" }).click();
     const quotesPanel = page.getByRole("tabpanel", { name: "Quote requests" });
+    await expect(quotesPanel.getByText(/^QT-/).first()).toBeVisible();
     const card = quotesPanel
       .locator("article")
       .filter({ has: page.getByRole("link", { name: "Review and confirm order" }) })
@@ -109,6 +112,7 @@ test.describe("authenticated account", () => {
     await expect(page.getByRole("tab", { name: "Orders" })).toHaveAttribute("data-state", "active");
 
     await page.goto("/account");
+    await expect(page.getByRole("heading", { name: "Account dashboard" })).toBeVisible({ timeout: 15_000 });
     await page.getByRole("tab", { name: "Quote requests" }).click();
     const confirmedCard = page
       .getByRole("tabpanel", { name: "Quote requests" })

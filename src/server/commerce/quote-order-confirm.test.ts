@@ -10,6 +10,10 @@ const sql = readFileSync(
   resolve(root, "supabase/migrations/20261226120000_tlb_cp81_customer_confirm_quote_order.sql"),
   "utf8",
 );
+const concurrencySql = readFileSync(
+  resolve(root, "supabase/migrations/20261226140000_tlb_cp81_confirm_concurrency.sql"),
+  "utf8",
+);
 const quotesOps = readFileSync(resolve(root, "src/lib/quotes.ts"), "utf8");
 const ordersOps = readFileSync(resolve(root, "src/lib/orders.ts"), "utf8");
 const reviewUi = readFileSync(
@@ -44,6 +48,24 @@ describe("CP81 quote-to-order SQL contract", () => {
       /GRANT EXECUTE ON FUNCTION public\.confirm_accepted_quote_order\([\s\S]*?\) TO authenticated/,
     );
   });
+
+  test("Stage C locks the quotation before claiming a submission nonce", () => {
+    const lockAt = concurrencySql.indexOf("FOR UPDATE");
+    const insertAt = concurrencySql.indexOf("INSERT INTO public.commerce_submissions");
+    assert.equal(lockAt > 0 && insertAt > lockAt, true);
+    assert.match(concurrencySql, /pg_advisory_xact_lock/);
+    assert.match(concurrencySql, /deadlock_detected/);
+    assert.match(concurrencySql, /Order confirmation is busy/);
+    assert.match(concurrencySql, /prevent_accepted_quote_mutation/);
+    assert.match(
+      concurrencySql,
+      /GRANT EXECUTE ON FUNCTION public\.confirm_accepted_quote_order\([\s\S]*?\) TO service_role/,
+    );
+    assert.doesNotMatch(
+      concurrencySql,
+      /GRANT EXECUTE ON FUNCTION public\.confirm_accepted_quote_order\([\s\S]*?\) TO authenticated/,
+    );
+  });
 });
 
 describe("CP81 application contract", () => {
@@ -53,6 +75,8 @@ describe("CP81 application contract", () => {
     assert.match(quotesOps, /existing\.user_id !== context\.userId/);
     assert.match(quotesOps, /p_user_id: context\.userId/);
     assert.match(quotesOps, /confirm_accepted_quote_order/);
+    assert.match(quotesOps, /source_quote_id/);
+    assert.match(quotesOps, /Order confirmation is busy/);
     assert.doesNotMatch(quotesOps, /quoted_price/);
     assert.doesNotMatch(quotesOps, /unit_price/);
     assert.match(ordersOps, /Direct checkout is disabled/);

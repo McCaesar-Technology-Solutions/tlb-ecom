@@ -207,6 +207,9 @@ function mapConfirmQuoteOrderError(message: string): string {
   if (lower.includes("invalid delivery address")) return "Enter the delivery address";
   if (lower.includes("invalid city")) return "Enter the city or town";
   if (lower.includes("invalid region")) return "Enter the region";
+  if (lower.includes("deadlock") || lower.includes("serialization") || lower.includes("confirmation is busy")) {
+    return "Order confirmation is busy. Retry to open the existing order.";
+  }
   return "Could not confirm this order";
 }
 
@@ -248,6 +251,21 @@ export const confirmAcceptedQuoteOrder = createServerFn({ method: "POST" })
 
     if (error) {
       console.error("[confirmAcceptedQuoteOrder]", error.message);
+      const { data: linked } = await supabaseAdmin
+        .from("orders")
+        .select("id, reference")
+        .eq("source_quote_id", data.quoteId)
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      if (linked?.id && linked.reference) {
+        return {
+          orderId: String(linked.id),
+          orderReference: String(linked.reference),
+          quoteId: existing.id,
+          quoteReference: existing.reference,
+          replayed: true,
+        };
+      }
       throw new Error(mapConfirmQuoteOrderError(error.message));
     }
 
